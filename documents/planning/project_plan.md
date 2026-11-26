@@ -118,7 +118,7 @@ Decisions, with a recommendation for each:
 |---|---|---|
 | 1 | Candidates | The 96 distinct candidates under a fixed budget: 24 `ea` operator settings and 24 mealpy algorithms × 3 population sizes (research_gap.md §7) |
 | 2 | Budget per run | A fixed number of function evaluations that grows with dimension, for example 1,000 × d, confirmed after the Phase 3 timing pilot |
-| 3 | Dimensions | 5 and 10 first; add 20 only if Phase 3 shows there is time |
+| 3 | Dimensions | 5, 10 and 20, all three always (owner's decision, 2026-11-25); if compute is short, cut elsewhere, never d = 20 |
 | 4 | Problems | MA-BBOB (`ioh.problem.ManyAffine`) for training and test [vermetten2023mabbob, dietrich2024training] |
 | 5 | Train/test split | By problem family, so that no test family is seen in training [petelin2025pitfalls]. How a family is defined (for example, every combination whose largest weight is on a held-out BBOB function) is decided here |
 | 6 | Runs per candidate and problem | Set from the run-to-run variance measured in Phase 3, more for test than for training |
