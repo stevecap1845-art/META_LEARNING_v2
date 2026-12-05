@@ -43,6 +43,7 @@ under 3 months.
 | 2026-11-26 to 2026-12-01 | Practice runs on the `practice-runner` branch to test the budget rules: 2,000 × population lets the biggest population win by spending more; 2,000 × d is fair; mealpy's CMA_ES crashes; mealpy's SHADE needs the global generators reset. Plain BBOB only, not study data | [phase1_context.md §3](context/phase1_context.md#3-practice-runs-26-november-to-1-december) |
 | 2026-12-04 | Every Phase 1 decision answered or deferred: 92 candidates, 2,000 × d, four folds, 50 × d features, mean log10 score, Wilcoxon with Holm; 7 rules deferred to Phases 2 to 8 | [phase1_context.md §2](context/phase1_context.md#2-decisions-2026-12-04) |
 | 2026-12-05 | `rules.md` written, committed and pushed, closing Phase 1; the project plan updated to match (deferred rules at the start of Phases 2, 3, 4, 5 and 8; the problem generator moved to Phase 4; Phase 11 only if time is left) | [planning/phase1/rules.md](planning/phase1/rules.md) |
+| 2026-12-05 | Phase 2 plan drafted; rules 4 (how the budget is counted) and 12 (failed runs and invalid answers) decided, all as proposed, and added to `rules.md` as dated entries | [planning/phase2/phase2_plan.md](planning/phase2/phase2_plan.md) |
 
 ## Waiting on you
 
@@ -59,8 +60,10 @@ dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
 
 ## Next steps
 
-1. Phase 2, code foundations, starting with rules 4 (how the budget is
-   counted) and 12 (failed runs and invalid answers).
+1. Phase 2, code foundations
+   ([planning/phase2/phase2_plan.md](planning/phase2/phase2_plan.md)): rules 4
+   and 12 were decided on 2026-12-05; next come installing `cma` 4.6.0 and the
+   code, on the branch `phase2-code-foundations`.
 
 ## Known problems in this code
 

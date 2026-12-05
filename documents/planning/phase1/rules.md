@@ -320,4 +320,48 @@ Deferred to the start of Phase 3, where the pilot that feeds it runs.
 
 | Date | Rule | Decision or change | Reason |
 |---|---|---|---|
-| | | none yet | |
+| 2026-12-05 | 4 | decided, below | deferred to the start of Phase 2, before the run code is written; decided before any study run |
+| 2026-12-05 | 12 | decided, below | deferred to Phase 2, before any Phase 3 run; decided before any study run |
+
+### Rule 4, decided 2026-12-05: how the budget is counted
+
+- Every call of the objective counts against the budget: the feature sample,
+  any trial runs and the final run.
+- A method that uses features spends S = 50 × d evaluations on the sample and
+  gives the candidate it chose B − S. The SBS uses no features, so its run
+  gets all of B. The Phase 5 dataset is run at B − S, and the SBS gets its own
+  runs at B.
+- A run stops at its last allowed evaluation, even in the middle of a
+  generation. No call beyond the budget is made.
+- A run's number of generations is ⌈(budget − evaluations of the first
+  population) ÷ evaluations per generation⌉, so every run reaches its budget
+  and is stopped there. Evaluations per generation are those Phase 2 measures
+  for each candidate. The Phase 0 audit found one population for the `ea` and
+  most mealpy algorithms, two for ABC, one population plus one evaluation for
+  EO, one evaluation for SA, and between 1.7 and 1.9 populations for HHO,
+  which takes the lower value.
+- A run's result is the best value among the points it evaluated, with that
+  point's fitness value f(x), kept by the evaluation counter, never the
+  algorithm's own report.
+- Each run records its candidate, problem, seed, budget, evaluations used,
+  best fitness value, f − f_opt, the best f − f_opt after every 5% of the
+  budget, time, number of restarts and any failure.
+- The feature sample is not reused as a first population.
+- A candidate that stops on its own before its budget is restarted until the
+  budget is used. Among the candidates only pycma's CMA-ES does this; it
+  restarts with twice the population each time (IPOP).
+- pycma's CMA-ES (rule 2) starts from a point drawn uniformly in [−4, 4]^d
+  from the run's seed, with an initial step size of 2 and the bounds
+  [−5, 5], and uses pycma's defaults otherwise.
+
+### Rule 12, decided 2026-12-05: failed runs and invalid answers
+
+- A run that raises an error or produces a non-finite value is recorded as a
+  failure with its error message, and the runner goes on with the next run.
+- A failed run's score is the worst score among the runs on that problem that
+  did not fail.
+- Every report counts failures per candidate.
+- An LLM answer that names no valid candidate, or a call that fails, is
+  recorded as invalid and scored as random choice: the mean score of all
+  candidates on the problem. It is never replaced by another method's pick,
+  and the invalid rate is reported.
