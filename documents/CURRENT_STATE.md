@@ -48,6 +48,7 @@ under 3 months.
 | 2026-12-05 | `practice/budget_test.py` kept in git (R6), committed on the Phase 2 branch | commit `b635836` |
 | 2026-12-05 | Phase 2 code on the branch `phase2-code-foundations`: `cma` 4.6.0 installed and pinned; 7 new modules (seeds, evaluation counter, 92 candidates, pycma, runner, scoring, pflacco bridge); D1, D2, D3, D5, D6, D10, D12, D13, D15, D16 and D17 fixed; 118 tests pass three times; every candidate uses exactly its budget and repeats exactly (368 of 368) | [context/phase2_context.md](context/phase2_context.md), `results/phase2/` |
 | 2026-12-05 | Phase 2 closed: SA's points outside the box left as mealpy makes them (your decision, a dated rule 4 entry); committed, merged into `main` and pushed | [context/phase2_context.md §8](context/phase2_context.md#8-closing-2026-12-05) |
+| 2026-12-05 | Phase 3 plan drafted and decided: rule 6, MA-BBOB problems plus a sealed BBOB test set (instance 2); no time limit for Phase 5, so no cuts; the screening pilot's protocol fixed, with the drop rule set after its results (a reported deviation); rule 17 moved to before Phase 5 | [planning/phase3/phase3_plan.md](planning/phase3/phase3_plan.md), `rules.md` dated entries |
 
 ## Waiting on you
 
@@ -63,9 +64,12 @@ dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
 
 ## Next steps
 
-1. Phase 3, screening and timing pilot, starting with rules 13 (screening)
-   and 17 (power check), decided before any screening run. Rule 6
-   (problems) is decided before Phase 4, which can run beside Phase 3.
+1. Phase 3, screening and timing pilot
+   ([planning/phase3/phase3_plan.md](planning/phase3/phase3_plan.md)): the
+   pilot runs next; you set the screening rule after seeing its report.
+2. Phase 4 can start beside Phase 3, now that rule 6 (problems) is decided:
+   its first task is the MA-BBOB problem generator.
+3. Before Phase 5: rule 17 (power check) and rule 8 (runs).
 
 ## Known problems in this code
 

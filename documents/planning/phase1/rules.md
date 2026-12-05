@@ -323,6 +323,41 @@ Deferred to the start of Phase 3, where the pilot that feeds it runs.
 | 2026-12-05 | 4 | decided, below | deferred to the start of Phase 2, before the run code is written; decided before any study run |
 | 2026-12-05 | 12 | decided, below | deferred to Phase 2, before any Phase 3 run; decided before any study run |
 | 2026-12-05 | 4 | points outside the box: an algorithm's points outside [−5, 5]^d are evaluated as they are and counted, not moved back inside; the counter records how many | Phase 2's candidate check found mealpy's SA stepping outside the box (13 and 7 of 40,000 points in d = 20); the owner chose to leave SA as mealpy implements it. Decided before any study run |
+| 2026-12-05 | 6 | decided, below | due before Phase 4, which runs beside Phase 3; decided before any problem is generated |
+| 2026-12-05 | 3 | time available for Phase 5: no limit is set, so the cuts in rule 3 are not used | the owner's decision; Phase 5 is estimated at about a week of computing |
+| 2026-12-05 | 13 | the screening pilot's protocol is fixed, below; the rule that drops candidates is set by the owner after seeing the pilot's results | the owner's choice. This departs from rule 16, which writes rules before the data they affect is seen, and the write-up reports it as a deviation. Every method chooses from the same candidate list, so screening favours none of them |
+| 2026-12-05 | 17 | deadline moved: decided before Phase 5 starts, before any test problem is generated | the owner's choice; it was due at the start of Phase 3 |
+
+### Rule 6, decided 2026-12-05: problems
+
+- Development and test problems are MA-BBOB problems from ioh, built with
+  `ioh.problem.ManyAffine` from the 24 weights, the 24 BBOB instances, the
+  optimum's location and the dimension. ioh's other constructor,
+  `ManyAffine(instance, d)`, is not used.
+- Each problem mixes 1 to 3 BBOB functions, all from one fold (rule 7): its
+  family function, which gets the largest weight, and 0 to 2 other functions
+  drawn from that fold. The weights, the BBOB instances and the optimum's
+  location, uniform in [−4, 4]^d, are drawn from the problem's seed.
+- 20 development and 5 test problems per family and dimension: 1,440 and 360
+  in all. The power check (rule 17) may raise the test problems to 10 per
+  family.
+- A second test set, reported separately: the 24 BBOB functions from ioh,
+  instance 2, in d = 5, 10 and 20 (72 problems). Instance 1 is not used for
+  it, because the screening pilot runs on instance 1. Like every test
+  problem, these stay unopened until Phase 10.
+- The search space is [−5, 5]^d. Problem seeds come from the ranges of rule
+  9.
+
+### Rule 13, 2026-12-05: the screening pilot
+
+- All 92 candidates and random search (points drawn uniformly in
+  [−5, 5]^d, with the same budget and seeds) on the 24 BBOB functions from
+  ioh, instance 1, in d = 5, 10 and 20.
+- 5 runs per candidate, function and dimension, with budget B − S =
+  1,950 × d, the budget of the Phase 5 dataset runs.
+- Every run is recorded as rule 4 says, failures included.
+- The rule that drops candidates is set after the owner has seen these
+  results, and is added here as a dated entry before Phase 5.
 
 ### Rule 4, decided 2026-12-05: how the budget is counted
 
