@@ -19,7 +19,7 @@ import random
 import numpy as np
 
 from .config_space import EA_CONFIG_SPACE, random_config, config_to_vector
-from .evolutionary_algorithm import EvolutionaryAlgorithm
+from .evolutionary_algorithm import build_algorithm
 from .landscape_features import LandscapeFeatureExtractor
 from .surrogate_model import SurrogateModel
 
@@ -110,12 +110,13 @@ class EA_Designer:
 
     def evaluate_candidate(self, ea_config: dict, problem) -> float:
         """
-        Run the EA described by *ea_config* on *problem* for
-        *runs_per_eval* independent trials and return the mean best fitness.
+        Run the algorithm *ea_config* names on *problem* for *runs_per_eval*
+        independent trials and return the mean best fitness. It used to run
+        the EA whatever the configuration named (defect D2).
         """
         scores = []
         for _ in range(self.runs_per_eval):
-            ea = EvolutionaryAlgorithm(ea_config)
+            ea = build_algorithm(ea_config)
             _, best_fit = ea.run(problem)
             scores.append(best_fit)
         return float(np.mean(scores))

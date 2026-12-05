@@ -36,7 +36,7 @@ them beats both, and find out where each one wins.
 |---|---|---|---|---|
 | 0 | Environment and code health | Does the code run, and what is broken? | none | 1 to 2 days (done) |
 | 1 | Experimental rules | What are the rules every later phase follows? | 0 | 1 to 2 days (done) |
-| 2 | Code foundations | Can every candidate run fairly, seeded and within budget? | 1 | 1 to 2 weeks |
+| 2 | Code foundations | Can every candidate run fairly, seeded and within budget? | 1 | 1 to 2 weeks (done) |
 | 3 | Screening and timing pilot | Which candidates work, and what does the full study cost? | 2 | 3 to 5 days |
 | 4 | Landscape features | Are the pflacco features stable and affordable? | 2 | 3 to 5 days |
 | 5 | Performance dataset | How does each candidate do on each problem? | 3, 4 | 1 to 2 weeks, mostly compute |
@@ -150,6 +150,10 @@ it is decided, and `rules.md` is committed and pushed.
 ## Phase 2: Code foundations
 
 Make the code able to run the study fairly. Every change comes with a test.
+Done: closed on 2026-12-05
+([phase2/phase2_plan.md](phase2/phase2_plan.md),
+[../context/phase2_context.md](../context/phase2_context.md)); the new modules
+are in `aad/` and the checks in `results/phase2/`.
 
 Tasks:
 1. First decide rules 4 (how the budget is counted) and 12 (failed runs and

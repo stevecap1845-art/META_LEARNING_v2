@@ -63,7 +63,8 @@ class LLMDesigner:
         - Smooth / unimodal → polynomial mutation
         """
         desc = description.lower()
-        config: dict = {}
+        # The heuristics below choose EA operators, so the EA is named (D3)
+        config: dict = {"algorithm": "ea"}
 
         # --- Population size ---
         if any(kw in desc for kw in ("high-dimensional", "complex", "large")):

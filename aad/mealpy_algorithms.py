@@ -200,6 +200,10 @@ class MealpyAlgorithm:
         Optional keys (shared with EvolutionaryAlgorithm):
           population_size  : int  – passed as ``pop_size`` to mealpy (default 50)
           max_generations  : int  – passed as ``epoch``    to mealpy (default 100)
+        Optional keys (mealpy only):
+          seed             : int  – passed to ``solve``, so the run repeats
+          settings         : dict – keyword settings changed from mealpy's
+                                    defaults, e.g. ``{"wf": 0.5}`` for DE
 
     Attributes
     ----------
@@ -212,6 +216,8 @@ class MealpyAlgorithm:
         self.algorithm_key = config.get("algorithm", "PSO")
         self.population_size = int(config.get("population_size", 50))
         self.max_generations = int(config.get("max_generations", 100))
+        self.seed = config.get("seed")
+        self.settings = dict(config.get("settings", {}))
 
         if self.algorithm_key not in MEALPY_REGISTRY:
             raise ValueError(
@@ -233,7 +239,7 @@ class MealpyAlgorithm:
         return cls(
             epoch=self.max_generations,
             pop_size=self.population_size,
-            **extra_kwargs,
+            **{**extra_kwargs, **self.settings},
         )
 
     @staticmethod
@@ -274,7 +280,7 @@ class MealpyAlgorithm:
         }
 
         model = self._make_model()
-        g_best = model.solve(mealpy_problem)
+        g_best = model.solve(mealpy_problem, seed=self.seed)
 
         # Convergence history: one float per epoch
         self.history = [float(v) for v in model.history.list_global_best_fit]

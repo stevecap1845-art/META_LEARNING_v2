@@ -19,6 +19,8 @@ import numpy as np
 # ---------------------------------------------------------------------------
 
 EA_CONFIG_SPACE: Dict[str, List[Any]] = {
+    # build_algorithm needs the algorithm named (defects D1 and D3)
+    "algorithm": ["ea"],
     "population_size": [20, 50, 100],
     "selection": ["tournament", "roulette"],
     "crossover": ["sbx", "uniform"],
@@ -35,8 +37,9 @@ EA_CONFIG_SPACE: Dict[str, List[Any]] = {
 # ignored (only population_size and max_generations are forwarded).
 
 MEALPY_ALGORITHM_KEYS: List[str] = [
-    # Evolutionary
-    "GA", "DE", "JADE", "CMA_ES", "SHADE", "L_SHADE",
+    # Evolutionary (mealpy's CMA_ES is left out: it is not a candidate, rules.md
+    # rule 1; pycma's CMA-ES is, through aad.candidates)
+    "GA", "DE", "JADE", "SHADE", "L_SHADE",
     # Swarm
     "PSO", "GWO", "WOA", "HHO", "ABC",
     "GJO", "ARO", "AO", "MPA", "HBA",

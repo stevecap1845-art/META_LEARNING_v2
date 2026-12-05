@@ -20,7 +20,8 @@ needs that part of the code. Phase 1's rules were written on 2026-12-05
 ([planning/phase1/rules.md](planning/phase1/rules.md)): 10 decided and 7
 deferred to the phase that needs them, each decided before the data it
 affects exists. They were committed and pushed on 2026-12-05, which closed
-Phase 1. The work is a thesis with a paper drawn from it, to be finished in
+Phase 1. Phase 2 was closed the same day: one call now runs any of the 92
+candidates with an exact budget and seed (`aad/runner.py`). The work is a thesis with a paper drawn from it, to be finished in
 under 3 months.
 
 ## Done
@@ -44,6 +45,9 @@ under 3 months.
 | 2026-12-04 | Every Phase 1 decision answered or deferred: 92 candidates, 2,000 × d, four folds, 50 × d features, mean log10 score, Wilcoxon with Holm; 7 rules deferred to Phases 2 to 8 | [phase1_context.md §2](context/phase1_context.md#2-decisions-2026-12-04) |
 | 2026-12-05 | `rules.md` written, committed and pushed, closing Phase 1; the project plan updated to match (deferred rules at the start of Phases 2, 3, 4, 5 and 8; the problem generator moved to Phase 4; Phase 11 only if time is left) | [planning/phase1/rules.md](planning/phase1/rules.md) |
 | 2026-12-05 | Phase 2 plan drafted; rules 4 (how the budget is counted) and 12 (failed runs and invalid answers) decided, all as proposed, and added to `rules.md` as dated entries | [planning/phase2/phase2_plan.md](planning/phase2/phase2_plan.md) |
+| 2026-12-05 | `practice/budget_test.py` kept in git (R6), committed on the Phase 2 branch | commit `b635836` |
+| 2026-12-05 | Phase 2 code on the branch `phase2-code-foundations`: `cma` 4.6.0 installed and pinned; 7 new modules (seeds, evaluation counter, 92 candidates, pycma, runner, scoring, pflacco bridge); D1, D2, D3, D5, D6, D10, D12, D13, D15, D16 and D17 fixed; 118 tests pass three times; every candidate uses exactly its budget and repeats exactly (368 of 368) | [context/phase2_context.md](context/phase2_context.md), `results/phase2/` |
+| 2026-12-05 | Phase 2 closed: SA's points outside the box left as mealpy makes them (your decision, a dated rule 4 entry); committed, merged into `main` and pushed | [context/phase2_context.md §8](context/phase2_context.md#8-closing-2026-12-05) |
 
 ## Waiting on you
 
@@ -52,7 +56,6 @@ under 3 months.
 | R1 | Review the project plan and its phases | [planning/project_plan.md](planning/project_plan.md) |
 | R3 | Delete, archive or keep the material from before the restart: `history/` and `archive/` | this folder |
 | R4 | Revoke the leaked Gemini key in Google AI Studio | only you can do this |
-| R6 | Keep `practice/budget_test.py` in git or not (on `practice-runner`, uncommitted) | `practice/` |
 
 R2 (budget, dimensions, LLM) was closed on 2026-12-04: the budget and the
 dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
@@ -60,23 +63,23 @@ dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
 
 ## Next steps
 
-1. Phase 2, code foundations
-   ([planning/phase2/phase2_plan.md](planning/phase2/phase2_plan.md)): rules 4
-   and 12 were decided on 2026-12-05; next come installing `cma` 4.6.0 and the
-   code, on the branch `phase2-code-foundations`.
+1. Phase 3, screening and timing pilot, starting with rules 13 (screening)
+   and 17 (power check), decided before any screening run. Rule 6
+   (problems) is decided before Phase 4, which can run beside Phase 3.
 
 ## Known problems in this code
 
 Confirmed by the Phase 0 health check and its follow-up audit on 2026-11-20.
-Nothing is fixed yet: by the owner's decision, each defect is fixed when the
-work first uses that part of the code. Details and evidence are in
+By the owner's decision, each defect is fixed when the work first uses that
+part of the code. Details and evidence are in
 [phase0_context.md §6](context/phase0_context.md#6-defects-and-decisions) and
-§8.
+§8. The Phase 2 row was fixed on 2026-12-05 on the branch
+`phase2-code-foundations` ([phase2_context.md §4](context/phase2_context.md#4-code-written-2026-12-05)).
 
 | Fix in | Defects |
 |---|---|
 | Phase 1 | D16 decide each candidate's fixed settings: settled by rule 2 (mealpy's defaults, DE's F = 0.5) |
-| Phase 2 | D1 a configuration without `algorithm` runs PSO; D2 `EA_Designer` always runs the EA; D3 defaults to the space without `algorithm`; D5 no seeds (mealpy never repeats), and mealpy's SHADE draws from numpy's global generator, so the global generators are reset before every run (rule 9); D6 no evaluation budget (30 to 420 evaluations for the same settings); D10 failed runs not recorded, best-of-runs reported; D12 16 of 24 home-made BBOB functions wrong and 2 off by a constant (use ioh instead); D13 missing and unseeded tests; D15 an algorithm can report a worse best than it evaluated; D16 pass the settings chosen in Phase 1; D17 set each algorithm's generation count from the budget, since evaluations per generation differ and several algorithms plan on the generation count |
+| Phase 2 (fixed 2026-12-05) | D1 a configuration without `algorithm` runs PSO; D2 `EA_Designer` always runs the EA; D3 defaults to the space without `algorithm`; D5 no seeds (mealpy never repeats), and mealpy's SHADE draws from numpy's global generator, so the global generators are reset before every run (rule 9); D6 no evaluation budget (30 to 420 evaluations for the same settings); D10 failed runs not recorded, best-of-runs reported; D12 16 of 24 home-made BBOB functions wrong and 2 off by a constant (use ioh instead); D13 missing and unseeded tests; D15 an algorithm can report a worse best than it evaluated; D16 pass the settings chosen in Phase 1; D17 set each algorithm's generation count from the budget, since evaluations per generation differ and several algorithms plan on the generation count |
 | Phase 3 | D18 AO, AOA and mealpy's CMA_ES worse than random search at 5,000 evaluations; BBO, HHO and SA on one function each. mealpy's CMA_ES is no longer a candidate (rule 1) |
 | Phase 4 | D7 home-made features: double evaluation, misleading names (only if they are used) |
 | Phase 7 | D8 surrogate predictions treated as measured results; D9 uncertainty in the wrong units, RF not exactly repeatable |

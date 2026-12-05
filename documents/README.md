@@ -63,7 +63,7 @@ The full plan, with tasks and "done when" checks for each phase, is in
 |---|---|---|---|---|---|
 | 0 | Environment and code health | [phase0_plan.md](planning/phase0/phase0_plan.md) | [phase0_context.md](context/phase0_context.md) | [results/phase0/](../results/phase0/) | closed 2026-11-23: health check and follow-up audit run 2026-11-20, 18 defects each assigned to a phase |
 | 1 | Experimental rules | [phase1_plan.md](planning/phase1/phase1_plan.md), [rules.md](planning/phase1/rules.md) | [phase1_context.md](context/phase1_context.md) | none (no study code) | closed 2026-12-05: rules committed and pushed; 7 rules deferred to Phases 2 to 8 |
-| 2 | Code foundations | in project plan | none yet | none yet | not started |
+| 2 | Code foundations | [phase2_plan.md](planning/phase2/phase2_plan.md) | [phase2_context.md](context/phase2_context.md) | [results/phase2/](../results/phase2/) | closed 2026-12-05: 7 new modules, 11 defects fixed, 118 tests pass three times, all 92 candidates exact and repeatable |
 | 3 | Screening and timing pilot | in project plan | none yet | none yet | not started |
 | 4 | Landscape features | in project plan | none yet | none yet | not started |
 | 5 | Performance dataset | in project plan | none yet | none yet | not started |

@@ -203,12 +203,13 @@ class EvolutionaryAlgorithm:
 
 def build_algorithm(config: dict):
     """
-    Return an algorithm instance appropriate for *config*.
+    Return the algorithm that ``config["algorithm"]`` names: ``"ea"`` for
+    :class:`EvolutionaryAlgorithm`, ``"CMAES"`` for pycma's CMA-ES
+    (:class:`~aad.pycma_algorithm.PycmaAlgorithm`), and any other value is
+    looked up in :data:`~aad.mealpy_algorithms.MEALPY_REGISTRY`.
 
-    If ``config["algorithm"]`` is absent or ``"ea"``, an
-    :class:`EvolutionaryAlgorithm` is returned.  Otherwise the value is
-    looked up in :data:`~aad.mealpy_algorithms.MEALPY_REGISTRY` and a
-    :class:`~aad.mealpy_algorithms.MealpyAlgorithm` is returned.
+    A configuration without ``"algorithm"`` raises ValueError. It used to
+    build PSO without saying so (defect D1).
 
     Parameters
     ----------
@@ -216,11 +217,17 @@ def build_algorithm(config: dict):
 
     Returns
     -------
-    EvolutionaryAlgorithm | MealpyAlgorithm
+    EvolutionaryAlgorithm | PycmaAlgorithm | MealpyAlgorithm
     """
-    algorithm_key = config.get("algorithm", "pso")
-    if algorithm_key in (None, "ea", ""):
+    if "algorithm" not in config:
+        raise ValueError(
+            "configuration has no 'algorithm' key; use 'ea', 'CMAES' or a mealpy key"
+        )
+    if config["algorithm"] == "ea":
         return EvolutionaryAlgorithm(config)
+    if config["algorithm"] == "CMAES":
+        from .pycma_algorithm import PycmaAlgorithm
+        return PycmaAlgorithm(config)
     from .mealpy_algorithms import MealpyAlgorithm
     return MealpyAlgorithm(config)
 

@@ -176,6 +176,8 @@ seeded problem generator is Phase 4's.
 - Every one of the 92 candidates, on ioh's F1 and F15 in d = 5 and 20 at its
   full budget, uses exactly its budget, evaluates no point outside
   [−5, 5]^d, and gives an identical record when run twice with the same seed.
+  (2026-12-05: met, except that mealpy's SA evaluates a few points outside
+  the box in d = 20; you decided to leave SA as mealpy implements it.)
 - The pflacco bridge gives identical features when run twice.
 - Each Phase 2 defect (D1, D2, D3, D5, D6, D10, D12, D13, D15, D16, D17) has a
   fix and a test.
@@ -201,7 +203,7 @@ and tests next, the candidate check and reports last.
 | Step | Ask before going on? |
 |---|---|
 | Approve this plan, with your answers on rules 4 and 12 | answers given 2026-12-05 |
-| Add rules 4 and 12 to `rules.md`, commit and push | yes |
-| Download and install `cma` 4.6.0 | yes |
-| Write the code and tests on the branch | no |
-| Merge the branch into `main` and push | yes |
+| Add rules 4 and 12 to `rules.md`, commit and push | done 2026-12-05 (`06430e3`) |
+| Download and install `cma` 4.6.0 | done 2026-12-05 |
+| Write the code and tests on the branch | done 2026-12-05 |
+| Merge the branch into `main` and push | done 2026-12-05, with your approval |

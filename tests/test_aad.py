@@ -309,8 +309,9 @@ class TestSurrogateModel:
         assert preds.shape == (5,)
 
     def test_gp_fit_predict(self):
-        X = np.random.random((15, 4))
-        y = np.random.random(15)
+        rng = np.random.default_rng(0)  # seeded: unseeded data sometimes warned (D13)
+        X = rng.random((15, 4))
+        y = rng.random(15)
         sm = SurrogateModel("gp")
         sm.fit(X, y)
         preds = sm.predict(X[:3])
@@ -374,6 +375,7 @@ class TestLLMDesigner:
 class TestEvaluationFramework:
     def _cfg(self):
         return {
+            "algorithm": "ea",  # required since Phase 2 (defect D1)
             "population_size": 10,
             "max_generations": 10,
             "selection": "tournament",

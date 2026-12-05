@@ -322,6 +322,7 @@ Deferred to the start of Phase 3, where the pilot that feeds it runs.
 |---|---|---|---|
 | 2026-12-05 | 4 | decided, below | deferred to the start of Phase 2, before the run code is written; decided before any study run |
 | 2026-12-05 | 12 | decided, below | deferred to Phase 2, before any Phase 3 run; decided before any study run |
+| 2026-12-05 | 4 | points outside the box: an algorithm's points outside [−5, 5]^d are evaluated as they are and counted, not moved back inside; the counter records how many | Phase 2's candidate check found mealpy's SA stepping outside the box (13 and 7 of 40,000 points in d = 20); the owner chose to leave SA as mealpy implements it. Decided before any study run |
 
 ### Rule 4, decided 2026-12-05: how the budget is counted
 

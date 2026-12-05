@@ -23,7 +23,7 @@ import time
 
 import numpy as np
 
-from .evolutionary_algorithm import EvolutionaryAlgorithm, build_algorithm
+from .evolutionary_algorithm import build_algorithm
 
 
 class EvaluationFramework:
@@ -57,16 +57,28 @@ class EvaluationFramework:
         -------
         dict with keys:
             best_fitness, mean_fitness, std_fitness, worst_fitness,
-            convergence_speed, stability, mean_runtime, histories
+            convergence_speed, stability, mean_runtime, histories,
+            n_failures, failures
+
+        A run that raises an error or returns NaN or infinity is recorded in
+        ``failures`` and the next run goes on; the statistics use the runs
+        that did not fail (defect D10). If every run fails, they are NaN.
         """
         best_fitnesses: list = []
         histories: list = []
         runtimes: list = []
+        failures: list = []
 
         for run in range(1, self.n_runs + 1):
-            ea = build_algorithm(ea_config)
             t0 = time.perf_counter()
-            _, best_fit = ea.run(problem)
+            try:
+                ea = build_algorithm(ea_config)
+                _, best_fit = ea.run(problem)
+                if not np.isfinite(best_fit):
+                    raise FloatingPointError(f"non-finite result {best_fit}")
+            except Exception as exc:  # recorded; the other runs still run
+                failures.append(f"run {run}: {type(exc).__name__}: {exc}")
+                continue
             elapsed = time.perf_counter() - t0
 
             best_fitnesses.append(best_fit)
@@ -78,6 +90,14 @@ class EvaluationFramework:
                     f"    run {run}/{self.n_runs}: "
                     f"best={best_fit:.6f}  time={elapsed:.2f}s"
                 )
+
+        if not best_fitnesses:
+            return {
+                "best_fitness": np.nan, "mean_fitness": np.nan, "std_fitness": np.nan,
+                "worst_fitness": np.nan, "convergence_speed": np.nan, "stability": np.nan,
+                "mean_runtime": np.nan, "histories": [],
+                "n_failures": len(failures), "failures": failures,
+            }
 
         bf = np.array(best_fitnesses)
 
@@ -104,6 +124,8 @@ class EvaluationFramework:
             "stability": float(1.0 / (np.std(bf) + 1e-10)),
             "mean_runtime": float(np.mean(runtimes)),
             "histories": histories,
+            "n_failures": len(failures),
+            "failures": failures,
         }
 
     # ------------------------------------------------------------------
@@ -115,7 +137,9 @@ class EvaluationFramework:
     ) -> list:
         """
         Evaluate multiple EA configurations on the same problem and return
-        results sorted by best_fitness (ascending).
+        results sorted by mean_fitness (ascending), with configurations whose
+        runs all failed last. They used to be sorted by the best of their
+        runs, which rewards luck (defect D10).
 
         Parameters
         ----------
@@ -125,7 +149,7 @@ class EvaluationFramework:
 
         Returns
         -------
-        list of (config, metrics) sorted by best_fitness
+        list of (config, metrics) sorted by mean_fitness
         """
         results = []
         for i, cfg in enumerate(configs, start=1):
@@ -140,7 +164,7 @@ class EvaluationFramework:
                     f"stability={metrics['stability']:.3f}"
                 )
 
-        results.sort(key=lambda x: x[1]["best_fitness"])
+        results.sort(key=lambda x: (np.isnan(x[1]["mean_fitness"]), x[1]["mean_fitness"]))
         return results
 
     # ------------------------------------------------------------------

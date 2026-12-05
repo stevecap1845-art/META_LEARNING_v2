@@ -24,7 +24,7 @@ something (for example paid API answers).
 | File | What it is | Current? | Cost to rebuild |
 |---|---|---|---|
 | `phase0/environment/python_version.txt` | Python build used by both venvs (3.11.9, `tags/v3.11.9:de54cf5`) | yes | seconds |
-| `phase0/environment/venv_main_freeze.txt` | `pip freeze` of `.venv`; equals `requirements.txt` exactly | yes | seconds |
+| `phase0/environment/venv_main_freeze.txt` | `pip freeze` of `.venv`; equals `requirements.txt` exactly | no: superseded on 2026-12-05 by `phase2/venv_main_freeze.txt`, after `cma` was added | seconds |
 | `phase0/environment/venv_pflacco_freeze.txt` | `pip freeze` of `.venv-pflacco`; equals `requirements-pflacco.txt` exactly | yes | seconds |
 | `phase0/pytest_baseline.txt` | `pytest tests -v`: 54 passed, no warnings | yes, re-run 2026-11-20 on the current code | about 10 s |
 | `phase0/health_report.{txt,json}` | health check C1 to C5 from `scripts/phase0_health_check.py`: 70 pass, 72 flag, 0 fail | yes, 2026-11-20, seed 0, commit `79db7fd` (now `606e64d`, same files) plus uncommitted changes | about 1 min, all four files together |
@@ -36,6 +36,15 @@ something (for example paid API answers).
 | `phase0/audit_evaluations_per_epoch.csv` | audit part 2b: evaluations each algorithm spends per generation through the framework | yes, same run | with the above |
 | `phase0/audit_equal_budget_runs.csv` | audit part 2c: every algorithm at 5,000 evaluations on ioh F1, F10 and F15 (d = 5), 5 seeds, against random search | yes, same run | with the above |
 | `phase0/audit_runner_trace.csv` | audit part 3: what `run_experiment` builds and runs for each of its 24 default problems | yes, same run | with the above |
+
+## Phase 2
+
+| File | What it is | Current? | Cost to rebuild |
+|---|---|---|---|
+| `phase2/venv_main_freeze.txt` | `pip freeze` of `.venv` after `cma` 4.6.0 was added; equals `requirements.txt` exactly (60 pins) | yes, 2026-12-05 | seconds |
+| `phase2/test_report.txt` | `pytest tests -v` run three times: 118 passed each time, no warnings | yes, 2026-12-05, branch `phase2-code-foundations` on `06430e3` plus the uncommitted Phase 2 changes | about 40 s |
+| `phase2/candidate_check.csv` | `scripts/phase2_candidate_check.py`: each of the 92 candidates on ioh F1 and F15 (instance 1), d = 5 and 20, budget 2,000 × d, run twice with the same seed; evaluations, exact budget, identical rerun, points outside the box, failure, restarts, f − f_opt, seconds | yes, same code | about 2.5 min on 15 workers |
+| `phase2/candidate_check.txt` | the check's summary: exact budget 368 of 368, identical rerun 368 of 368, no failure 368 of 368, no point outside the box 366 of 368 (SA in d = 20) | yes, same run | with the above |
 
 ## Inherited (not evidence)
 

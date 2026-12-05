@@ -15,6 +15,11 @@ ZDT2Problem                  : ZDT2 (multi-objective, non-convex Pareto front).
 
 BBOB suite (24 functions, COCO/BBOB 2009)
 ------------------------------------------
+For tests and demos only, not for the study. The Phase 0 audit found 16 of
+these 24 classes different from the official definitions and 2 off by a
+constant (defect D12). The study takes its BBOB problems from ioh
+(rules.md, rule 6).
+
 BBOB_F1_Sphere                    : F1  – Sphere
 BBOB_F2_EllipsoidalSeparable      : F2  – Ellipsoidal (separable)
 BBOB_F3_RastriginSeparable        : F3  – Rastrigin (separable)

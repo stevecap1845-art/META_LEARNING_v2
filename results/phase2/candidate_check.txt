@@ -1,0 +1,9 @@
+Phase 2 candidate check: 92 candidates x ioh F1 and F15 (instance 1) x d = 5 and 20, budget 2,000 x d, each run twice with the same seed
+Rows: 368
+used exactly its budget: 368 of 368
+repeated exactly: 368 of 368
+no point outside [-5, 5]^d: 366 of 368; not: SA-p2 F1 d=20, SA-p2 F15 d=20
+no failure: 368 of 368
+pycma restarts per run: 2 to 3
+Slowest runs: SMA-p100 F15 d=20 22.9 s, SMA-p100 F1 d=20 21.7 s, SMA-p50 F15 d=20 18.2 s, SMA-p50 F1 d=20 17.5 s, SMA-p20 F15 d=20 16.4 s
+CPU time for both runs: 34.5 minutes; wall time with 15 workers: 2.4 minutes
