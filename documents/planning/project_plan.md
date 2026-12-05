@@ -35,7 +35,7 @@ them beats both, and find out where each one wins.
 | Phase | Name | Question it answers | Depends on | Effort (rough) |
 |---|---|---|---|---|
 | 0 | Environment and code health | Does the code run, and what is broken? | none | 1 to 2 days (done) |
-| 1 | Experimental rules | What are the rules every later phase follows? | 0 | 1 to 2 days |
+| 1 | Experimental rules | What are the rules every later phase follows? | 0 | 1 to 2 days (done) |
 | 2 | Code foundations | Can every candidate run fairly, seeded and within budget? | 1 | 1 to 2 weeks |
 | 3 | Screening and timing pilot | Which candidates work, and what does the full study cost? | 2 | 3 to 5 days |
 | 4 | Landscape features | Are the pflacco features stable and affordable? | 2 | 3 to 5 days |
@@ -45,12 +45,15 @@ them beats both, and find out where each one wins.
 | 8 | LLM recommender | How well does the LLM choose from features alone? | 4, 6 | 1 to 2 weeks |
 | 9 | Combining the two | Which combination works best on training data? | 7, 8 | 1 week |
 | 10 | Main experiment | RQ1 to RQ3 on unseen problems, run once | 9 | 1 week |
-| 11 | Real-world check and tool (optional) | Do the findings hold on real problems, and does the runner work end to end? | 10 | 1 to 2 weeks |
-| 12 | Write-up | Thesis chapters or paper | 10 | 3 to 6 weeks |
+| 11 | Real-world check and tool (optional) | Do the findings hold on real problems, and does the runner work end to end? | 10 | 1 to 2 weeks, only if time is left |
+| 12 | Write-up | Thesis chapters and a paper drawn from them | 10 | 3 to 6 weeks |
 
-Phases 7 and 8 are independent of each other and can run side by side. The
-efforts are guesses for one person working part time; Phase 3 replaces the
-compute estimates with measured ones.
+Phases 3 and 4 are independent of each other, and so are Phases 7 and 8. The
+work is to be finished in under 3 months (decided 2026-12-04), so each pair
+runs side by side and Phase 11 is skipped unless time is left after Phase 10:
+Phases 2 to 10 take about 6 to 10 weeks and the write-up 3 to 6. The efforts
+are guesses for one person working part time; Phase 3 replaces the compute
+estimates with measured ones.
 
 ```
 0 → 1 → 2 → 3 ┐
@@ -110,48 +113,64 @@ defect has a decision.
 ## Phase 1: Experimental rules
 
 Fix the rules before any data exists, so that no choice is made after seeing
-results. This phase is a decision document, with no code.
+results. This phase is a decision document, with no code. Done: the rules
+were committed and pushed on 2026-12-05 in [phase1/rules.md](phase1/rules.md),
+which closed the phase. The plan, with
+every proposal and the alternatives discussed, is
+[phase1/phase1_plan.md](phase1/phase1_plan.md), and the record is
+[../context/phase1_context.md](../context/phase1_context.md).
 
-Decisions, with a recommendation for each:
+Decided on 2026-12-04: 92 candidates, with population a choice of 20, 50 or
+100 (rule 1); mealpy's defaults with DE's F = 0.5 (rule 2); 2,000 × d
+evaluations per run (rule 3); dimensions 5, 10 and 20 (rule 5); four folds
+over the 24 BBOB functions (rule 7); seed ranges and a reset of the global
+generators before every run (rule 9); 7 pflacco groups from 50 × d Sobol
+points (rule 10); the mean log10 distance to the optimum as the score (rule
+11); Wilcoxon signed-rank tests on 24 family scores with Holm's correction and
+a smallest difference of 0.25 (rule 14); dated entries for any change (rule
+16).
 
-| # | Decision | Recommendation |
-|---|---|---|
-| 1 | Candidates | The 96 distinct candidates under a fixed budget: 24 `ea` operator settings and 24 mealpy algorithms × 3 population sizes (research_gap.md §7) |
-| 2 | Budget per run | A fixed number of function evaluations that grows with dimension, for example 1,000 × d, confirmed after the Phase 3 timing pilot |
-| 3 | Dimensions | 5, 10 and 20, all three always (owner's decision, 2026-11-25); if compute is short, cut elsewhere, never d = 20 |
-| 4 | Problems | MA-BBOB (`ioh.problem.ManyAffine`) for training and test [vermetten2023mabbob, dietrich2024training] |
-| 5 | Train/test split | By problem family, so that no test family is seen in training [petelin2025pitfalls]. How a family is defined (for example, every combination whose largest weight is on a held-out BBOB function) is decided here |
-| 6 | Runs per candidate and problem | Set from the run-to-run variance measured in Phase 3, more for test than for training |
-| 7 | Seeds | Separate, recorded seed ranges for problems, features, runs and LLM calls, checked so they never overlap |
-| 8 | Features | pflacco feature groups and a fixed Sobol sample size, for example 50 × d points [renau2020sampling]; the sample counts toward the budget |
-| 9 | Performance measure | Scale-free: rank among candidates, or the share of the SBS-to-VBS gap closed |
-| 10 | Statistics | Per-function means as the unit; Wilcoxon signed-rank; Holm correction for multiple tests; the Phase 10 test pre-registered |
-| 11 | LLM | Provider and model (Gemini and OpenAI clients are both pinned), temperature 0, a fixed number of repeats per question, every call stored |
+Deferred to the phase that needs them, each decided before the data it
+affects exists:
 
-Outputs: `planning/phase1/rules.md`.
+| Rule | Decided |
+|---|---|
+| 4 How the budget is counted | Phase 2, before the run code is written |
+| 12 Failed runs and invalid answers | Phase 2, before any Phase 3 run |
+| 13 Screening, 17 Power check | at the start of Phase 3 |
+| 6 Problems | before Phase 4 |
+| 8 Runs per candidate and problem | before Phase 5 |
+| 15 LLM provider, model, repeats and spending cap | at the start of Phase 8 |
 
-Done when: every decision above has an answer and the rules file is committed.
+Outputs: `planning/phase1/rules.md`, `context/phase1_context.md`.
+
+Done when: every decision has an answer or is deferred with the point by which
+it is decided, and `rules.md` is committed and pushed.
 
 ## Phase 2: Code foundations
 
 Make the code able to run the study fairly. Every change comes with a test.
 
 Tasks:
-1. Fix the defects that Phase 0 sent here, starting with the PSO fallback in
+1. First decide rules 4 (how the budget is counted) and 12 (failed runs and
+   invalid answers), and add them to `rules.md` as dated entries.
+2. Fix the defects that Phase 0 sent here, starting with the PSO fallback in
    `build_algorithm` (`aad/evolutionary_algorithm.py:221`).
-2. A fixed evaluation budget for every candidate, `ea` and mealpy alike, with
-   a check that counts real evaluations.
-3. Seeds passed to every algorithm, so that the same seed gives the same
-   result.
-4. The candidate list from Phase 1 as one module that every later phase
-   imports.
-5. A seeded problem generator for MA-BBOB families, with the train/test split
-   from Phase 1.
+3. A fixed evaluation budget for every candidate, `ea`, mealpy and pycma
+   alike, counted as rule 4 says, with a check that counts real evaluations.
+4. Seeds passed to every algorithm, with the global generators reset before
+   every run (rule 9), so that the same seed gives the same result.
+5. The 92 candidates of rules 1 and 2 as one module that every later phase
+   imports, including DE with F = 0.5 and pycma's CMA-ES (`cma` added to
+   `.venv` and `requirements.txt`).
 6. A bridge to `.venv-pflacco`: run pflacco there and write the features to a
-   file the main environment reads.
-7. Failed runs recorded as failures (today a failure becomes 1e12 with no
-   warning).
-8. Scoring helpers for the Phase 1 performance measure.
+   file the main environment reads (rule 10).
+7. Failed runs recorded as failures and scored as rule 12 says (today a
+   failure becomes 1e12 with no warning).
+8. Scoring helpers for the performance measure of rule 11.
+
+The seeded problem generator moves to Phase 4, which starts by deciding the
+problems (rule 6).
 
 Outputs: code changes and tests, `results/phase2/test_report.txt`.
 
@@ -164,14 +183,17 @@ Find out which candidates are worth keeping and what the full study will cost,
 before spending the compute.
 
 Tasks:
-1. Run every candidate on a small pilot set (for example the 24 plain BBOB
+1. First decide rules 13 (screening) and 17 (power check), before any
+   screening run, and add them to `rules.md`.
+2. Run every candidate on a small pilot set (for example the 24 plain BBOB
    functions in dimension 5) with a few seeds.
-2. Drop candidates that crash or do not improve on a random search at the same
-   budget. Each one dropped is listed with its evidence.
-3. Measure the time per run and the spread of results between seeds.
-4. From those, set the number of runs (Phase 1, decision 6) and estimate the
-   compute for Phase 5. Shrink the problem set or the dimensions if it does
-   not fit.
+3. Drop candidates by the screening rule. Each one dropped is listed with its
+   evidence.
+4. Measure the time per run and the spread of results between seeds, and run
+   the power check.
+5. From those, estimate the compute for Phase 5, as input to rule 8 (runs).
+   If it does not fit, cut in rule 3's order; dimension 20 and the budget are
+   never cut.
 
 Outputs: `results/phase3/screening.json`, a timing table, a cost estimate,
 the final candidate list.
@@ -185,11 +207,14 @@ Compute pflacco features for every training and test problem, and check that
 they are stable and affordable.
 
 Tasks:
-1. Compute the Phase 1 feature groups from the fixed Sobol sample for every
+1. First decide rule 6 (problems) and add it to `rules.md`.
+2. A seeded problem generator for those problems, with the four folds of rule
+   7 (moved from Phase 2).
+3. Compute the feature groups of rule 10 from the Sobol sample for every
    problem.
-2. Recompute them with several sample seeds and measure how much each feature
-   moves. Drop features that are unstable, constant or often missing.
-3. Record each feature group's cost in function evaluations.
+4. Recompute them with 10 sample seeds and drop the features that rule 10's
+   stability test rejects.
+5. Record each feature group's cost in function evaluations.
 
 Outputs: `results/phase4/features_train.csv`, `results/phase4/features_test.csv`,
 a stability table.
@@ -203,13 +228,15 @@ Step 2 of the working plan at full scale: run every candidate on every problem
 several times. This dataset feeds every later phase.
 
 Tasks:
-1. A runner that runs in parallel, writes each result as soon as it finishes,
+1. First decide rule 8 (runs per candidate and problem) and add it to
+   `rules.md`.
+2. A runner that runs in parallel, writes each result as soon as it finishes,
    and resumes after an interruption.
-2. Build the training set: every candidate × every training problem × the
-   Phase 1 number of runs.
-3. Build the test set the same way, then leave it unopened until Phase 10.
-4. Integrity checks: no missing cells, every failure recorded, seeds as
-   planned.
+3. Build the training set: every candidate × every development problem × the
+   runs of rule 8.
+4. Build the test set the same way, then leave it unopened until Phase 10.
+5. Integrity checks: no missing cells, every failure recorded, seeds as
+   rule 9 says.
 
 Outputs: `results/phase5/performance_train.json`,
 `results/phase5/performance_test.json`, an integrity report.
@@ -241,8 +268,8 @@ recommend a candidate for problems it has not seen.
 Tasks:
 1. Train `SurrogateModel` on (features, candidate) → performance, with random
    forest and Gaussian process versions.
-2. Evaluate by leaving whole problem families out of training, inside the
-   training set only.
+2. Evaluate by leaving one fold out at a time (rule 7), inside the
+   development problems only.
 3. Check whether the surrogate's uncertainty (`predict_with_uncertainty`) is
    higher where its recommendation is wrong. RQ2b depends on this.
 4. Start `EA_Designer` from the trained surrogate and compare two variants: the
@@ -261,16 +288,17 @@ Step 4 of the working plan. The LLM recommends a candidate from the feature
 values alone.
 
 Tasks:
-1. A prompt with the feature values, what each feature measures, the
-   candidate list and the budget, and no problem name.
-2. Validate each answer against the candidate list. An invalid or failed
+1. First decide rule 15 (provider, model, repeats, spending cap and what the
+   prompt holds), before any LLM call, and add it to `rules.md`.
+2. A prompt as rule 15 says, with no problem name.
+3. Validate each answer against the candidate list. An invalid or failed
    answer is recorded as such, never replaced by a rule-based pick.
-3. Store every call: prompt, settings, raw answer, parsed pick, model version,
+4. Store every call: prompt, settings, raw answer, parsed pick, model version,
    time and tokens.
-4. Develop the prompt on a small part of the training set only. Then measure
-   accuracy on the training families, how often repeated calls agree, the
-   invalid-answer rate and the cost.
-5. Freeze the prompt and model.
+5. Develop the prompt on a small part of the development problems only. Then
+   measure accuracy on the development families, how often repeated calls
+   agree, the invalid-answer rate and the cost.
+6. Freeze the prompt and model.
 
 Outputs: `results/phase8/llm_calls_train.jsonl` (backed up, since it is the
 only copy of paid answers), a report, the frozen prompt.
@@ -290,7 +318,8 @@ Variants:
    of the budget, with the race counted in the budget.
 
 Tasks:
-1. Evaluate each variant by leaving families out within the training set.
+1. Evaluate each variant by leaving one fold out at a time (rule 7), within
+   the development problems.
 2. Choose one combined method.
 3. Write the pre-registration for Phase 10: the exact methods, measures,
    tests and decision rules. It is not edited once committed.
@@ -308,7 +337,7 @@ Tasks:
 1. Open the Phase 5 test set.
 2. Run the meta-learner, the LLM, the combined method, the SBS and random
    choice at the same budget, and compare with the VBS.
-3. RQ1 and RQ2: the pre-registered tests.
+3. RQ1 and RQ2: the pre-registered tests of rule 14, over the four folds.
 4. RQ3: results by family, by dimension and by surrogate uncertainty. These
    are described, not tested.
 5. Report every result, whatever it shows.
@@ -318,6 +347,9 @@ Outputs: `results/phase10/`, a full report.
 Done when: every pre-registered analysis is reported.
 
 ## Phase 11 (optional): Real-world check and tool
+
+Skipped unless time is left after Phase 10, since the work is to be finished
+in under 3 months (decided 2026-12-04).
 
 Tasks:
 1. Apply the frozen methods to real-world problems, for example the robotics
@@ -330,18 +362,19 @@ Done when: both are reported, or skipped with a note on why.
 
 ## Phase 12: Write-up
 
-Turn the context documents and reports into thesis chapters or a paper:
+Turn the context documents and reports into thesis chapters and a paper
+drawn from them:
 introduction and related work from the literature review, method from Phases
 1, 2 and 7 to 9, results from Phase 10, and limitations. Every number comes
 from a file in `results/`.
 
 ## Decisions needed before Phase 1
 
-Open since [../research/research_gap.md](../research/research_gap.md) §11. They
-can be settled at the start of Phase 1:
+Open since [../research/research_gap.md](../research/research_gap.md) §11.
+Where they stand after Phase 1 (2026-12-04):
 
-1. LLM provider and model.
-2. Budget per run.
-3. Dimensions.
+1. LLM provider and model: deferred to the start of Phase 8 (rule 15).
+2. Budget per run: 2,000 × d (rule 3).
+3. Dimensions: 5, 10 and 20 (rule 5).
 4. What to do with the material from before the restart: `history/`,
-   `planning/phase0/` and `archive/`.
+   `planning/phase0/` and `archive/`. Still open (R3 in `CURRENT_STATE.md`).

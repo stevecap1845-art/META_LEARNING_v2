@@ -1,7 +1,7 @@
 # Current state of the work
 
 Update this file at the end of every working session.
-Last updated: 2026-11-23.
+Last updated: 2026-12-05.
 
 ## Summary
 
@@ -16,7 +16,12 @@ comparison with an LLM given the same features
 into 13 phases in [planning/project_plan.md](planning/project_plan.md). Phase 0
 ran on 2026-11-20 and was closed on 2026-11-23: the health check and a
 follow-up audit found 18 defects, and each will be fixed when the work first
-needs that part of the code.
+needs that part of the code. Phase 1's rules were written on 2026-12-05
+([planning/phase1/rules.md](planning/phase1/rules.md)): 10 decided and 7
+deferred to the phase that needs them, each decided before the data it
+affects exists. They were committed and pushed on 2026-12-05, which closed
+Phase 1. The work is a thesis with a paper drawn from it, to be finished in
+under 3 months.
 
 ## Done
 
@@ -33,20 +38,29 @@ needs that part of the code.
 | 2026-11-20 | Phase 0 health check (C1 to C6), its plan rewritten from this repository's code: 70 checks pass, 72 flagged, 0 fail; tests pass 3 times out of 3; 15 defects confirmed and each given the phase that fixes it | [phase0_context.md §5 to §7](context/phase0_context.md#5-health-check-part-b-2026-11-20), `results/phase0/health_report.txt` |
 | 2026-11-20 | Follow-up audit of the 24 BBOB classes, the algorithms' settings and what `experiment_runner.py` runs: 6 BBOB classes correct, 2 off by a constant, 16 wrong; no algorithm tuned; 3 new defects (D16 to D18) | [phase0_context.md §8](context/phase0_context.md#8-follow-up-audit-2026-11-20), `results/phase0/audit_report.txt` |
 | 2026-11-23 | Phase 0 closed: plans brought up to date, the follow-up audit and its results committed and pushed | [phase0_context.md §10](context/phase0_context.md#10-closing-2026-11-23) |
+| 2026-11-23 | Phase 1 plan drafted and committed on `main` (not pushed) | commit `339303e` |
+| 2026-11-25 | Dimensions 5, 10 and 20 decided, never cutting d = 20 | [phase1_context.md §1](context/phase1_context.md#1-timeline) |
+| 2026-11-26 to 2026-12-01 | Practice runs on the `practice-runner` branch to test the budget rules: 2,000 × population lets the biggest population win by spending more; 2,000 × d is fair; mealpy's CMA_ES crashes; mealpy's SHADE needs the global generators reset. Plain BBOB only, not study data | [phase1_context.md §3](context/phase1_context.md#3-practice-runs-26-november-to-1-december) |
+| 2026-12-04 | Every Phase 1 decision answered or deferred: 92 candidates, 2,000 × d, four folds, 50 × d features, mean log10 score, Wilcoxon with Holm; 7 rules deferred to Phases 2 to 8 | [phase1_context.md §2](context/phase1_context.md#2-decisions-2026-12-04) |
+| 2026-12-05 | `rules.md` written, committed and pushed, closing Phase 1; the project plan updated to match (deferred rules at the start of Phases 2, 3, 4, 5 and 8; the problem generator moved to Phase 4; Phase 11 only if time is left) | [planning/phase1/rules.md](planning/phase1/rules.md) |
 
 ## Waiting on you
 
 | # | Decision | Where |
 |---|---|---|
 | R1 | Review the project plan and its phases | [planning/project_plan.md](planning/project_plan.md) |
-| R2 | LLM provider and model, evaluation budget per run, and dimensions (can wait until Phase 1) | [project_plan.md, Phase 1](planning/project_plan.md) |
 | R3 | Delete, archive or keep the material from before the restart: `history/` and `archive/` | this folder |
 | R4 | Revoke the leaked Gemini key in Google AI Studio | only you can do this |
+| R6 | Keep `practice/budget_test.py` in git or not (on `practice-runner`, uncommitted) | `practice/` |
+
+R2 (budget, dimensions, LLM) was closed on 2026-12-04: the budget and the
+dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
+(rule 15).
 
 ## Next steps
 
-1. Phase 1, the rules document (`planning/phase1/rules.md`), starting with
-   decision R2.
+1. Phase 2, code foundations, starting with rules 4 (how the budget is
+   counted) and 12 (failed runs and invalid answers).
 
 ## Known problems in this code
 
@@ -58,9 +72,9 @@ work first uses that part of the code. Details and evidence are in
 
 | Fix in | Defects |
 |---|---|
-| Phase 1 | D16 decide each candidate's fixed settings: no algorithm is tuned, and mealpy's default DE (F = 0.1) is no better than random search on the sphere |
-| Phase 2 | D1 a configuration without `algorithm` runs PSO; D2 `EA_Designer` always runs the EA; D3 defaults to the space without `algorithm`; D5 no seeds (mealpy never repeats); D6 no evaluation budget (30 to 420 evaluations for the same settings); D10 failed runs not recorded, best-of-runs reported; D12 16 of 24 home-made BBOB functions wrong and 2 off by a constant (use ioh instead); D13 missing and unseeded tests; D15 an algorithm can report a worse best than it evaluated; D16 pass the settings chosen in Phase 1; D17 set each algorithm's generation count from the budget, since evaluations per generation differ and several algorithms plan on the generation count |
-| Phase 3 | D18 AO, AOA and mealpy's CMA_ES worse than random search at 5,000 evaluations; BBO, HHO and SA on one function each |
+| Phase 1 | D16 decide each candidate's fixed settings: settled by rule 2 (mealpy's defaults, DE's F = 0.5) |
+| Phase 2 | D1 a configuration without `algorithm` runs PSO; D2 `EA_Designer` always runs the EA; D3 defaults to the space without `algorithm`; D5 no seeds (mealpy never repeats), and mealpy's SHADE draws from numpy's global generator, so the global generators are reset before every run (rule 9); D6 no evaluation budget (30 to 420 evaluations for the same settings); D10 failed runs not recorded, best-of-runs reported; D12 16 of 24 home-made BBOB functions wrong and 2 off by a constant (use ioh instead); D13 missing and unseeded tests; D15 an algorithm can report a worse best than it evaluated; D16 pass the settings chosen in Phase 1; D17 set each algorithm's generation count from the budget, since evaluations per generation differ and several algorithms plan on the generation count |
+| Phase 3 | D18 AO, AOA and mealpy's CMA_ES worse than random search at 5,000 evaluations; BBO, HHO and SA on one function each. mealpy's CMA_ES is no longer a candidate (rule 1) |
 | Phase 4 | D7 home-made features: double evaluation, misleading names (only if they are used) |
 | Phase 7 | D8 surrogate predictions treated as measured results; D9 uncertainty in the wrong units, RF not exactly repeatable |
 | Phase 8 | D4 the Gemini client is not installed, so every LLM call silently becomes a rule-based pick; the problem's name is in the prompt |

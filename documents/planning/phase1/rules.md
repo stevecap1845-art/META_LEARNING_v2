@@ -1,0 +1,323 @@
+# Experimental rules
+
+Written and committed on 2026-12-05, from the Phase 1 plan approved on
+2026-12-04 ([phase1_plan.md](phase1_plan.md)). Every later phase follows these
+rules.
+
+Once this file is committed it is not edited. A change, or a decision that is
+deferred below, is added under "Later decisions and changes" at the end, as a
+dated entry with its reason, written before any data it affects exists
+(rule 16). Where this file and another document disagree, this file wins.
+
+A rule marked "Deferred" is decided at the point it gives. Its proposal and
+the alternatives discussed are in the Phase 1 plan, under the same number.
+
+## Summary
+
+| # | Rule | Status |
+|---|---|---|
+| 1 | Candidates | decided |
+| 2 | Fixed settings | decided; pycma's start point and step size are decided with rule 4 |
+| 3 | Budget | decided |
+| 4 | How the budget is counted | deferred to Phase 2, before the run code is written |
+| 5 | Dimensions | decided |
+| 6 | Problems | deferred to before Phase 4 |
+| 7 | Families and the train/test split | decided |
+| 8 | Runs per candidate and problem | deferred to before Phase 5 |
+| 9 | Seeds | decided |
+| 10 | Features | decided |
+| 11 | Performance measure | decided |
+| 12 | Failed runs and invalid answers | deferred to Phase 2, before any Phase 3 run |
+| 13 | Screening | deferred to the start of Phase 3, before any screening run |
+| 14 | Statistics | decided |
+| 15 | LLM | deferred to the start of Phase 8, before any LLM call |
+| 16 | Changes | decided |
+| 17 | Power check | deferred to the start of Phase 3 |
+
+## 1. Candidates
+
+The candidate set before screening has 92 members. A candidate is one
+algorithm with one population size, and the recommenders choose a candidate.
+
+| Group | Candidates | Count |
+|---|---|---|
+| `ea`, this repository's evolutionary algorithm | 2 selections × 2 crossovers × 2 mutations (rule 2), each with population 20, 50 or 100 | 24 |
+| mealpy | ABC, AO, AOA, ARO, BBO, DE, EO, GA, GJO, GWO, HBA, HHO, JADE, L_SHADE, MPA, MVO, PSO, RIME, SCA, SHADE, SMA and WOA, each with population 20, 50 or 100 | 66 |
+| mealpy SA | once, with its default population of 2 | 1 |
+| CMA-ES from pycma (the `cma` package) | once, with pycma's default population size | 1 |
+
+- mealpy's CMA_ES is not a candidate.
+- The number of generations is not a setting. It follows from the budget and
+  the population (rule 4).
+- Random search is not a candidate. It is the reference in screening and in
+  reports.
+- Candidates are removed only through the screening rule (rule 13), and every
+  removal is listed with its numbers.
+
+## 2. Fixed settings
+
+Every candidate runs with fixed settings, set before any study data exists
+and never tuned.
+
+mealpy algorithms use the defaults of mealpy 3.0.2, the version pinned in
+`requirements.txt`, with one exception: DE's scale factor F (`wf`) is 0.5
+instead of 0.1. Options that mealpy reads from keyword arguments, such as GA's
+selection method, also stay at their defaults.
+
+| Algorithm | mealpy class | Settings besides population and generations |
+|---|---|---|
+| ABC | `swarm_based.ABC.OriginalABC` | n_limits = 25 |
+| AO | `swarm_based.AO.OriginalAO` | none |
+| AOA | `math_based.AOA.OriginalAOA` | alpha = 5, miu = 0.5, moa_min = 0.2, moa_max = 0.9 |
+| ARO | `swarm_based.ARO.OriginalARO` | none |
+| BBO | `bio_based.BBO.OriginalBBO` | p_m = 0.01, n_elites = 2 |
+| DE | `evolutionary_based.DE.OriginalDE` | wf = 0.5 (mealpy's default is 0.1), cr = 0.9, strategy = 0 (DE/rand/1) |
+| EO | `physics_based.EO.OriginalEO` | none |
+| GA | `evolutionary_based.GA.BaseGA` | pc = 0.95, pm = 0.025 |
+| GJO | `swarm_based.GJO.OriginalGJO` | none |
+| GWO | `swarm_based.GWO.OriginalGWO` | none |
+| HBA | `swarm_based.HBA.OriginalHBA` | none |
+| HHO | `swarm_based.HHO.OriginalHHO` | none |
+| JADE | `evolutionary_based.DE.JADE` | miu_f = 0.5, miu_cr = 0.5, pt = 0.1, ap = 0.1 |
+| L_SHADE | `evolutionary_based.SHADE.L_SHADE` | miu_f = 0.5, miu_cr = 0.5 |
+| MPA | `swarm_based.MPA.OriginalMPA` | none |
+| MVO | `physics_based.MVO.OriginalMVO` | wep_min = 0.2, wep_max = 1.0 |
+| PSO | `swarm_based.PSO.OriginalPSO` | c1 = 2.05, c2 = 2.05, w = 0.4 |
+| RIME | `physics_based.RIME.OriginalRIME` | sr = 5.0 |
+| SCA | `math_based.SCA.OriginalSCA` | none |
+| SHADE | `evolutionary_based.SHADE.OriginalSHADE` | miu_f = 0.5, miu_cr = 0.5 |
+| SMA | `bio_based.SMA.OriginalSMA` | p_t = 0.03 |
+| WOA | `swarm_based.WOA.OriginalWOA` | none |
+| SA | `physics_based.SA.OriginalSA` | temp_init = 100, step_size = 0.1; population 2 |
+
+The values are those recorded in `results/phase0/audit_algorithm_defaults.csv`.
+
+The `ea` uses its operators with these values (`aad/ea_components.py`):
+
+| Operator | Options | Values |
+|---|---|---|
+| Selection | tournament, roulette | tournament of 3; roulette weights each individual by the worst fitness minus its own |
+| Crossover | SBX, uniform | applied to a pair with probability 0.9; SBX with η = 15, each variable crossed with probability 0.5; uniform swaps each variable with probability 0.5 |
+| Mutation | polynomial, Gaussian | polynomial with η = 20, each variable mutated with probability 1/d; Gaussian mutates each variable with probability 0.1, with a standard deviation of 10% of the range |
+
+pycma's CMA-ES uses pycma's defaults, in the version Phase 2 pins when it adds
+the package. pycma sets no default start point or initial step size; both are
+decided in Phase 2 together with rule 4.
+
+## 3. Budget
+
+Every run of every candidate gets the same budget, B = 2,000 × d function
+evaluations:
+
+| Dimension | 5 | 10 | 20 |
+|---|---|---|---|
+| Evaluations per run | 10,000 | 20,000 | 40,000 |
+
+If Phase 3 shows that the study does not fit the time available, cuts are made
+in this order, chosen on timing alone: first the development problems per
+family are halved; then the test runs are halved. Dimension 20, the budget and
+the development runs are never cut.
+
+## 4. How the budget is counted
+
+Deferred to Phase 2, before the run code is written.
+
+Already fixed by the research gap (`research/research_gap.md` §4, condition
+3): every method gets the same budget, counted in function evaluations,
+including the pflacco sample, any trial runs and the final run.
+
+To decide in Phase 2: when a run stops, how each algorithm's generations are
+set from the budget, where a run's result is read from, what each run
+records, whether the feature sample is reused as a first population, whether
+an algorithm that stops early is restarted, and pycma's start point and step
+size (rule 2).
+
+## 5. Dimensions
+
+Dimensions 5, 10 and 20, all three in every part of the study. If compute
+runs short, cuts are made elsewhere (rule 3), never in dimension 20.
+
+## 6. Problems
+
+Deferred to before Phase 4, which computes the features on the problems.
+
+Already fixed by other rules and by Phase 0: problems come from ioh, and the
+repository's own BBOB classes are not used (D12). The search space is
+[−5, 5]^d. Every problem belongs to the family of one BBOB function and is
+built only from the functions of one fold (rule 7). Test problems are
+generated in Phase 5 with their own seeds and stay unopened until Phase 10
+(rule 16).
+
+To decide: MA-BBOB mixtures, plain BBOB instances, or MA-BBOB with plain BBOB
+as a second test set; and the number of development and test problems per
+family and dimension.
+
+## 7. Families and the train/test split
+
+- The 24 BBOB functions are split into 4 folds of 6, using BBOB's five groups:
+  separable (F1 to F5); low or moderate conditioning (F6 to F9); high
+  conditioning (F10 to F14); multimodal with adequate global structure (F15 to
+  F19); multimodal with weak global structure (F20 to F24).
+- The folds are drawn once, with seed 1 and numpy's `default_rng`, before any
+  problem is generated. Within each group the functions are shuffled and the
+  first four go to folds 1 to 4. The four functions left over, one each from
+  groups 1, 3, 4 and 5, are shuffled and go one to each fold. The assignment
+  is recorded with the problems.
+- A problem's family is the BBOB function with the largest weight in it; for
+  a plain BBOB problem, the function itself. There are 24 families.
+- To test on fold k, the meta-learner, the SBS and the combined method are
+  trained on the development problems of the other three folds and applied to
+  the test problems of fold k. Doing this for all four folds tests every family
+  once, each time on functions the trained methods never saw.
+- The LLM has no training step. Its prompt is developed on a small part of
+  the development problems (Phase 8), and it answers every test problem.
+- During development (Phases 6 to 9), the same leave-one-fold-out scheme runs
+  on the development problems only.
+
+## 8. Runs per candidate and problem
+
+Deferred to before Phase 5, after Phase 3 has measured how much runs vary.
+
+Already fixed by rule 9: on a given problem, every candidate gets the same
+runs with the same seeds.
+
+## 9. Seeds
+
+Seeds come from ranges that never overlap, and every seed is stored in the row
+it produced.
+
+| Purpose | Seeds |
+|---|---|
+| Fold assignment | 1 |
+| Development problems | 10,000 to 19,999 |
+| Test problems | 90,000 to 99,999 |
+| Feature samples, including Phase 4's 10 per problem | 100,000 to 199,999 |
+| Runs | 1,000,000 + 1,000 × p + r |
+| LLM calls | decided with rule 15 |
+
+- p is the problem's index and r the run number, both counted from 0. Every
+  problem in the study, including screening and pilot problems, has its own
+  index, recorded with it. So every candidate gets the same seed on the same
+  problem and run.
+- Before every run, Python's `random` module and numpy's global generator are
+  seeded with the run's seed, as well as the seed passed to the algorithm.
+  mealpy's SHADE draws from numpy's global generator, and without this reset a
+  result depended on which jobs had run before it in the same worker (found in
+  the practice runs, 2026-11-26).
+- Phase 2 checks that the ranges never overlap.
+
+## 10. Features
+
+- pflacco 1.2.2 in `.venv-pflacco`, the version pinned in
+  `requirements-pflacco.txt`, with each group's default settings. Seven
+  groups, which need no evaluations beyond the sample: ELA meta-model
+  (`calculate_ela_meta`), ELA distribution (`calculate_ela_distribution`), ELA
+  level set (`calculate_ela_level`), PCA (`calculate_pca`), nearest-better
+  clustering (`calculate_nbc`), dispersion (`calculate_dispersion`) and
+  information content (`calculate_information_content`).
+- Not used: ELA local search, curvature, convexity, hill climbing, gradients,
+  local optima networks and cell mapping.
+- One scrambled Sobol sample (`scipy.stats.qmc.Sobol`) of S = 50 × d points
+  in [−5, 5]^d per problem and sample seed: 250, 500 and 1,000 points in
+  dimensions 5, 10 and 20. Any random draw inside pflacco is seeded from the
+  same seed.
+- The sample's f values are scaled to [0, 1] (minimum to maximum within the
+  sample) before any feature is computed.
+- Phase 4 computes the features from 10 sample seeds per problem and drops a
+  feature if it is constant, missing on more than 5% of problems, or unstable:
+  the mean over problems of its standard deviation across one problem's 10
+  sample seeds is more than half the standard deviation of its per-problem
+  means across problems. The features kept are the only ones the meta-learner
+  and the LLM see.
+
+## 11. Performance measure
+
+- A run's score is log10(max(f_best − f_opt, 1e-8)), where f_best is the best
+  value among the points the run evaluated and f_opt is the problem's optimum
+  value. Scores run from −8 upward; lower is better.
+- A candidate's score on a problem is the mean of its runs' scores.
+- A method's score on a problem is the score of the candidate it chose, taken
+  from the stored runs. Which budget the stored runs and the SBS's runs use
+  follows rule 4.
+- Two methods are compared by the difference of their scores on the same
+  problem.
+- The SBS is the candidate with the best mean score over the development
+  problems it is trained on (rule 7). The VBS is, for each problem, the
+  candidate with the best score.
+- Summaries: the share of the SBS-to-VBS gap closed, computed on scores
+  averaged over all test problems; and the rank of the chosen candidate among
+  all candidates on each problem, scaled from 0 (best) to 1 (worst).
+
+## 12. Failed runs and invalid answers
+
+Deferred to Phase 2, before any Phase 3 run.
+
+Already fixed by the project plan: a failed run is recorded as a failure and
+never silently replaced, and an invalid or failed LLM answer is recorded as
+such, never replaced by a rule-based pick (D10, D4).
+
+To decide: how a failed run and an invalid answer are scored.
+
+## 13. Screening
+
+Deferred to the start of Phase 3, before any screening run.
+
+Already fixed by the project plan: every candidate removed is listed with its
+evidence.
+
+## 14. Statistics
+
+- The unit is the family. A method's family score is its mean score over the
+  family's test problems in all three dimensions, which gives 24 pairs per
+  comparison.
+- Three confirmatory tests: RQ1, the meta-learner against the LLM; RQ2, the
+  combined method against the meta-learner and against the LLM. Each is a
+  two-sided Wilcoxon signed-rank test on the 24 paired family scores, with
+  Holm's correction over the three, at α = 0.05.
+- The smallest difference worth finding is 0.25 on the log10 scale, a factor
+  of about 1.8 in the distance to the optimum.
+- Effect sizes: the median paired difference with a bootstrap 95% interval
+  over families, and the share of the gap closed. A result that is not
+  significant is reported with its interval too, and "no meaningful
+  difference" is claimed only if the whole interval lies within ±0.25.
+- Everything else is descriptive: results by dimension, by BBOB group and by
+  surrogate uncertainty (RQ3), invalid rates and cost.
+- Families in one fold share a trained meta-learner, so their scores are not
+  fully independent. The write-up states this as a limitation.
+- Phase 9 writes the exact pre-registration (which combined method, the final
+  test list) before Phase 10 opens the test problems.
+
+## 15. LLM
+
+Deferred to the start of Phase 8, before any LLM call.
+
+Already fixed by the research gap (`research/research_gap.md` §4, condition
+4): the prompt holds only feature values and the candidate list, with no
+problem name or description; both methods choose from the same candidates;
+each question is asked several times; and every call and answer is stored.
+
+To decide: the provider and the pinned model version, the number of repeats
+and how the pick is made from them, the sampling settings, the spending cap,
+the seeds of the calls, and whether the prompt also holds the features'
+meanings, the dimension and the budget.
+
+## 16. Changes
+
+- This file is not edited once committed. A change, or a deferred decision,
+  is a dated entry under "Later decisions and changes", with its reason,
+  written before any data it affects exists.
+- Three changes are allowed without asking: the cuts in rule 3's order, for
+  time reasons; removals through the screening rule; and more test problems
+  through the power check (rule 17, once decided). Any other change needs the
+  owner's approval and is reported as a deviation in the write-up.
+- The test problems are generated in Phase 5 and not opened until Phase 10.
+
+## 17. Power check
+
+Deferred to the start of Phase 3, where the pilot that feeds it runs.
+
+## Later decisions and changes
+
+| Date | Rule | Decision or change | Reason |
+|---|---|---|---|
+| | | none yet | |
