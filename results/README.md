@@ -56,6 +56,26 @@ something (for example paid API answers).
 | `phase3/timing.csv` | seconds per run and microseconds per evaluation, per candidate (and random search) and dimension | yes, same runs | with the above |
 | `phase3/cost_estimate.txt` | Phase 5's cost for the 92 kept candidates: 2,373 CPU hours, 6.6 days on 15 workers | yes, same runs | with the above |
 
+## Phase 4
+
+The training files were made first, the test files after them (rules.md,
+dated entries of 2026-12-07). The test files are not opened until Phase 10.
+
+| File | What it is | Current? | Cost to rebuild |
+|---|---|---|---|
+| `phase4/folds.json` | the four folds of rule 7, drawn with seed 1 | yes, 2026-12-07, branch `phase4-features` on `ba9446b` plus the uncommitted Phase 4 changes | seconds, with the next file |
+| `phase4/problems_train.csv` | `scripts/phase4_problems.py train`: the 1,440 training problems. Per problem: position, index, seed, dimension, family, fold, replicate, its functions and weights (family first), the BBOB instances of all 24 functions, the optimum's location and value, written in full so that `aad.problem_generator.rebuild` gives exactly the same problem | yes, same | seconds |
+| `phase4/features_train.csv` | `scripts/phase4_features.py train`: the 55 pflacco features of 10 samples per training problem (14,400 rows), with each sample's seed, the seconds of the whole sample and of each group, and any failure. Problem 163's 10 samples lack the 9 level-set features, which failed. 15.3 MB | yes, same | about 70 min on 15 workers |
+| `phase4/feature_stability.csv` | `scripts/phase4_report.py`: rule 10's stability test per feature and dimension: share of problems and samples missing, spread within and between problems, their ratio, the verdict | yes, same features | seconds, all four report files together |
+| `phase4/features_kept.json` | the 32 features kept, which the meta-learner and the LLM see, and the reasons each of the other 23 was dropped | yes, same | with the above |
+| `phase4/feature_cost.csv` | seconds per sample of each pflacco group and of the whole sample, per dimension; every group uses only the sample's 50 × d evaluations | yes, same | with the above |
+| `phase4/feature_report.txt` | the report's summary: failures, the features dropped and why, the cost table, and the test files' completeness | yes, same | with the above |
+| `phase4/problems_test.csv` | `scripts/phase4_problems.py test`, made after the training files: the 720 MA-BBOB test problems (10 per family and dimension; the power check sets whether 5 or 10 are run), in the same format as the training file | yes, same | seconds, with the next file |
+| `phase4/problems_test_bbob.csv` | the 72 BBOB test problems, ioh's instance 2: position, index, dimension, function, fold, instance and optimum value | yes, same | with the above |
+| `phase4/features_test.csv`, `phase4/features_test_bbob.csv` | `scripts/phase4_features.py test`: the 55 features of one sample per test problem (720 and 72 rows), none failed. Not opened until Phase 10 | yes, same | about 3 min on 15 workers |
+| `phase4/problems_train_report.txt` | `scripts/phase4_problem_report.py`: every training problem written out: its functions, weights and instances, its formula, optimum and f_opt, its seeds, any failure, and the mean over its 10 samples of nine kept features. 1.3 MB | yes, same | under a minute, both reports together |
+| `phase4/problems_test_report.txt` | the test sets in summary only (counts, makeup ranges, the checks rerun, no overlap with training, the feature files' completeness); no single test problem and no feature value, since the test problems stay unopened until Phase 10 | yes, same | with the above |
+
 ## Inherited (not evidence)
 
 | Folder | What it is |

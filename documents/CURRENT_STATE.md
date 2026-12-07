@@ -24,8 +24,10 @@ Phase 1. Phase 2 was closed the same day: one call now runs any of the 92
 candidates with an exact budget and seed (`aad/runner.py`). Phase 3's
 screening pilot ran the same day: every candidate beats random search on at
 least 9 of the 72 BBOB problems, and the screening rule you set keeps all 92;
-the phase was closed on 2026-12-07. The work is a thesis with a paper drawn
-from it, to be finished in under 3 months.
+the phase was closed on 2026-12-07. Phase 4 was closed the same day: the
+training and the test problems are made, in separate files, with their
+features, and 32 of the 55 features are kept. The work is a thesis with a
+paper drawn from it, to be finished in under 3 months.
 
 ## Done
 
@@ -55,6 +57,8 @@ from it, to be finished in under 3 months.
 | 2026-12-05 | Phase 3 pilot: 92 candidates and random search on the 24 BBOB functions (instance 1) in d = 5, 10 and 20, 5 runs each, 33,480 runs in 83 minutes, no failures. Every candidate beats random search on at least 9 of 72 problems; pycma's CMA-ES is the best on 49. You set the screening rule (the Phase 1 rule): no candidate dropped, all 92 kept. Phase 5 estimated at 6.6 days | [context/phase3_context.md](context/phase3_context.md), `results/phase3/` |
 | 2026-12-07 | Phase 3 closed: committed, merged into `main` and pushed | [context/phase3_context.md §5](context/phase3_context.md#5-closing-2026-12-07) |
 | 2026-12-07 | Phase 4 plan drafted and decided: the training and the test problems are made in Phase 4 as separate files, training first, and run in Phase 5 in that order; the generator's details (weights drawn all at random, instances 3 to 100), seeds and indices fixed for both sets; rule 10's stability test per dimension on the training problems only; rule 17 decided right after the training runs, with 10 test problems per family generated | [planning/phase4/phase4_plan.md](planning/phase4/phase4_plan.md), `rules.md` dated entries |
+| 2026-12-07 | Phase 4 work on the branch `phase4-features`: the generator (`aad/problem_generator.py`), three scripts and 14 tests; the folds; the 1,440 training problems and their features from 10 samples each (68 minutes; one problem, F5 alone in d = 5, loses its 9 level-set features); the stability test keeps 32 of 55 features; then the test files: 720 MA-BBOB and 72 BBOB problems, with features from one sample each, none failed. Reports of the problems: every training problem written out, the test sets in summary only. 142 tests pass | [context/phase4_context.md](context/phase4_context.md), `results/phase4/` |
+| 2026-12-07 | Phase 4 closed: committed, merged into `main` and pushed | [context/phase4_context.md §6](context/phase4_context.md#6-closing-2026-12-07) |
 
 ## Waiting on you
 
@@ -70,13 +74,13 @@ dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
 
 ## Next steps
 
-1. Phase 4, landscape features
-   ([planning/phase4/phase4_plan.md](planning/phase4/phase4_plan.md)): the
-   plan and its decisions wait for your approval to commit and push; then
-   the generator, the training set and the test set, on a branch.
-2. Before Phase 5 starts: rule 8 (runs), from the spread between seeds that
-   Phase 3 measured. Rule 17 (power check) comes right after Phase 5's
-   training runs, before any test run.
+1. Phase 5, performance dataset: draft its plan first, starting with rule 8
+   (runs per candidate and problem), from the spread between seeds that
+   Phase 3 measured. Then the training runs (about 3.6 days on 15 workers),
+   rule 17 (power check) right after them, and the test runs straight after
+   (about 3 days, more if the power check runs 10 test problems per family).
+2. Before Phase 7 trains anything: how a missing feature is treated (problem
+   163's level-set features).
 
 ## Known problems in this code
 
@@ -92,7 +96,7 @@ part of the code. Details and evidence are in
 | Phase 1 | D16 decide each candidate's fixed settings: settled by rule 2 (mealpy's defaults, DE's F = 0.5) |
 | Phase 2 (fixed 2026-12-05) | D1 a configuration without `algorithm` runs PSO; D2 `EA_Designer` always runs the EA; D3 defaults to the space without `algorithm`; D5 no seeds (mealpy never repeats), and mealpy's SHADE draws from numpy's global generator, so the global generators are reset before every run (rule 9); D6 no evaluation budget (30 to 420 evaluations for the same settings); D10 failed runs not recorded, best-of-runs reported; D12 16 of 24 home-made BBOB functions wrong and 2 off by a constant (use ioh instead); D13 missing and unseeded tests; D15 an algorithm can report a worse best than it evaluated; D16 pass the settings chosen in Phase 1; D17 set each algorithm's generation count from the budget, since evaluations per generation differ and several algorithms plan on the generation count |
 | Phase 3 (settled 2026-12-05) | D18 AO, AOA and mealpy's CMA_ES worse than random search at 5,000 evaluations; BBO, HHO and SA on one function each. mealpy's CMA_ES is no longer a candidate (rule 1). The pilot measured the rest on all 72 problems: each beats random search on at least 9 (AOA the fewest), so the screening rule keeps them ([phase3_context.md §4](context/phase3_context.md#4-the-screening-decision-2026-12-05)) |
-| Phase 4 | D7 home-made features: double evaluation, misleading names (only if they are used) |
+| Phase 4 (closed 2026-12-07) | D7 home-made features: double evaluation, misleading names (only if they are used). Closed without a fix: the study's features come from pflacco only (rule 10), so `aad/landscape_features.py` is not used |
 | Phase 7 | D8 surrogate predictions treated as measured results; D9 uncertainty in the wrong units, RF not exactly repeatable |
 | Phase 8 | D4 the Gemini client is not installed, so every LLM call silently becomes a rule-based pick; the problem's name is in the prompt |
 | Phase 11 | D11 ZDT summed and random Pareto plot; D14 `experiment_runner.py` |

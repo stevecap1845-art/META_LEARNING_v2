@@ -162,6 +162,8 @@ The generator's tests check, each failing if the generator is wrong:
 | `results/phase4/feature_stability.csv` | per feature and dimension: share missing, spread within and between training problems, kept or dropped and why |
 | `results/phase4/features_kept.json` | the features the meta-learner and the LLM see |
 | `results/phase4/feature_cost.csv` | seconds per feature group and dimension; every group uses only the sample's 50 × d evaluations |
+| `results/phase4/feature_report.txt` | the report's summary (added while coding) |
+| `results/phase4/problems_train_report.txt`, `results/phase4/problems_test_report.txt` | every training problem written out, and the test sets in summary only (added at your request, 2026-12-07) |
 | `results/phase4/problems_test.csv` | the 720 MA-BBOB test problems |
 | `results/phase4/problems_test_bbob.csv` | the 72 BBOB test problems, instance 2 |
 | `results/phase4/features_test.csv`, `results/phase4/features_test_bbob.csv` | the 55 features of each test problem, from its one sample |
@@ -205,6 +207,6 @@ The aim is about three days, including the time you need for the decisions.
 |---|---|
 | Your decisions 1 to 3 | done 2026-12-07 |
 | Commit and push the `rules.md` entries, the project plan's changes and this plan | yes |
-| Write the code and tests; make the training set, then the test set, on the branch | no |
-| A feature group fails often, or costs far more than measured above | yes, only then |
-| Merge the branch into `main` and push | yes |
+| Write the code and tests; make the training set, then the test set, on the branch | done 2026-12-07 |
+| A feature group fails often, or costs far more than measured above | not reached: the level-set group failed on one problem only, and one sample alone costs what was measured; the full run took 68 minutes instead of half an hour (`phase4_context.md` §3, §5) |
+| Merge the branch into `main` and push | done 2026-12-07, with your approval |

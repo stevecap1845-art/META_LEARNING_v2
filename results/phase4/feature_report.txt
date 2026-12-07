@@ -1,0 +1,44 @@
+Phase 4: features of the training problems (rules.md, rule 10)
+14,400 samples: 480 problems in d = 5, 480 problems in d = 10, 480 problems in d = 20, 10 samples each; 10 with a failure
+   ela_level failed on 10 samples of 1 problems (index 163); their other groups' features are kept
+
+1. Stability test, in each dimension: 32 of 55 features kept
+   dropped ela_meta.lin_simple.coef.min: d = 20: unstable, ratio 0.54
+   dropped ela_meta.quad_simple.cond: d = 5: unstable, ratio 0.51
+   dropped ela_distr.number_of_peaks: d = 5: unstable, ratio 0.83; d = 10: unstable, ratio 0.76; d = 20: unstable, ratio 0.67
+   dropped ela_level.mmce_lda_10: d = 5: unstable, ratio 0.51; d = 10: unstable, ratio 0.56
+   dropped ela_level.mmce_qda_10: d = 5: unstable, ratio 0.64; d = 10: unstable, ratio 0.76; d = 20: unstable, ratio 0.74
+   dropped ela_level.lda_qda_10: d = 5: unstable, ratio 1.11; d = 10: unstable, ratio 0.87; d = 20: unstable, ratio 0.65
+   dropped pca.expl_var.cov_x: d = 5: constant; d = 10: constant; d = 20: constant
+   dropped pca.expl_var.cor_x: d = 5: constant; d = 10: constant; d = 20: constant
+   dropped pca.expl_var.cov_init: d = 5: constant; d = 10: constant; d = 20: constant
+   dropped pca.expl_var_PC1.cov_x: d = 5: unstable, ratio 3.16; d = 10: unstable, ratio 3.22; d = 20: unstable, ratio 2.94
+   dropped pca.expl_var_PC1.cor_x: d = 5: unstable, ratio 3.14; d = 10: unstable, ratio 3.22; d = 20: unstable, ratio 2.87
+   dropped pca.expl_var_PC1.cov_init: d = 5: unstable, ratio 3.08; d = 10: unstable, ratio 3.21; d = 20: unstable, ratio 2.98
+   dropped nbc.nn_nb.mean_ratio: d = 5: unstable, ratio 0.66; d = 10: unstable, ratio 0.51
+   dropped nbc.nn_nb.cor: d = 5: unstable, ratio 0.61; d = 10: unstable, ratio 0.57
+   dropped nbc.dist_ratio.coeff_var: d = 5: unstable, ratio 0.89; d = 10: unstable, ratio 0.70; d = 20: unstable, ratio 0.54
+   dropped disp.ratio_mean_02: d = 5: unstable, ratio 0.59; d = 10: unstable, ratio 0.51
+   dropped disp.ratio_median_02: d = 5: unstable, ratio 0.64; d = 10: unstable, ratio 0.55
+   dropped disp.diff_mean_02: d = 5: unstable, ratio 0.59; d = 10: unstable, ratio 0.51
+   dropped disp.diff_median_02: d = 5: unstable, ratio 0.64; d = 10: unstable, ratio 0.55
+   dropped ic.h_max: d = 5: unstable, ratio 0.53; d = 10: unstable, ratio 0.72; d = 20: unstable, ratio 0.72
+   dropped ic.eps_s: d = 5: unstable, ratio 0.50; d = 10: unstable, ratio 0.76; d = 20: unstable, ratio 0.86
+   dropped ic.eps_max: d = 5: unstable, ratio 0.54; d = 10: unstable, ratio 0.59; d = 20: unstable, ratio 0.55
+   dropped ic.m0: d = 5: unstable, ratio 0.77; d = 10: unstable, ratio 0.81; d = 20: unstable, ratio 0.87
+
+2. Seconds per sample (pflacco's own timing per group; the whole sample includes drawing it, evaluating f and starting .venv-pflacco)
+   group              d = 5    d = 10    d = 20
+   ela_meta           0.013     0.041     2.516
+   ela_distr          0.009     0.017     0.053
+   ela_level          0.203     0.224     0.435
+   pca                0.009     0.010     0.026
+   nbc                0.023     0.051     0.215
+   disp               0.004     0.016     0.123
+   ic                 0.222     0.337     0.910
+   whole sample       2.593     2.838     7.338
+   Every group uses only the sample's 50 x d evaluations: 250, 500 and 1,000.
+
+3. Test feature files, completeness only
+   features_test.csv: 720 of 720 samples, 0 failed (feature values not used)
+   features_test_bbob.csv: 72 of 72 samples, 0 failed (feature values not used)

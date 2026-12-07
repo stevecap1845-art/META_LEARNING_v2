@@ -38,12 +38,33 @@ def sobol_sample(dimension: int, seed: int, lower: float = -5.0, upper: float = 
 
 def compute_features(X, f, seed: int) -> dict:
     """The 7 pflacco groups of rule 10 for the points *X* and their f values,
-    computed in .venv-pflacco. Any random draw inside pflacco uses *seed*."""
+    computed in .venv-pflacco. Any random draw inside pflacco uses *seed*.
+    Raises RuntimeError if any group fails."""
+    features, _, failed = compute_features_timed(X, f, seed)
+    if failed:
+        raise RuntimeError("; ".join(f"{group}: {error}" for group, error in failed.items()))
+    return features
+
+
+def compute_features_timed(X, f, seed: int):
+    """The features of every group that works, the seconds pflacco measured
+    for each of those groups, and the error of each group that failed.
+
+    A group that fails loses only its own features. pflacco runs on one
+    thread, so that the features do not depend on how many other runs share
+    the computer. Returns (features, {group: seconds}, {group: error}).
+    """
+    single_thread = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1",
+                     "MKL_NUM_THREADS": "1"}
     with tempfile.TemporaryDirectory() as folder:
         sample = os.path.join(folder, "sample.csv")
         out = os.path.join(folder, "features.json")
         np.savetxt(sample, np.column_stack([f, X]), delimiter=",", fmt="%.17g")
-        subprocess.run([pflacco_python(), WORKER, sample, out, str(seed)],
-                       check=True, capture_output=True, text=True)
+        done = subprocess.run([pflacco_python(), WORKER, sample, out, str(seed)],
+                              capture_output=True, text=True, env=single_thread)
+        if done.returncode:
+            lines = done.stderr.strip().splitlines()
+            raise RuntimeError(lines[-1] if lines else f"pflacco worker exit code {done.returncode}")
         with open(out, encoding="utf-8") as fh:
-            return json.load(fh)
+            result = json.load(fh)
+    return result["features"], result["seconds"], result["failed"]

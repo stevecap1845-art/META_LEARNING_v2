@@ -38,7 +38,7 @@ them beats both, and find out where each one wins.
 | 1 | Experimental rules | What are the rules every later phase follows? | 0 | 1 to 2 days (done) |
 | 2 | Code foundations | Can every candidate run fairly, seeded and within budget? | 1 | 1 to 2 weeks (done) |
 | 3 | Screening and timing pilot | Which candidates work, and what does the full study cost? | 2 | 3 to 5 days (done) |
-| 4 | Landscape features | Are the pflacco features stable and affordable? | 2 | 3 to 5 days |
+| 4 | Landscape features | Are the pflacco features stable and affordable? | 2 | 3 to 5 days (done) |
 | 5 | Performance dataset | How does each candidate do on each problem? | 3, 4 | 1 to 2 weeks, mostly compute |
 | 6 | Baselines | What is the bar to beat? | 5 | 2 to 3 days |
 | 7 | Surrogate and meta-learner | How well does the meta-learner choose on problems it has not seen? | 5, 6 | 1 to 2 weeks |
@@ -216,7 +216,11 @@ available.
 Generate the training and the test problems as separate files, the training
 set first, compute pflacco features for both, and check on the training
 problems that the features are stable and affordable. Plan:
-[phase4/phase4_plan.md](phase4/phase4_plan.md).
+[phase4/phase4_plan.md](phase4/phase4_plan.md). Done: closed on 2026-12-07
+([../context/phase4_context.md](../context/phase4_context.md)); the results
+are in `results/phase4/`. 1,440 training problems with features from 10
+samples each, then 720 MA-BBOB and 72 BBOB test problems with one sample
+each; the stability test keeps 32 of the 55 features.
 
 Tasks:
 1. First decide rule 6 (problems) and add it to `rules.md`. Done 2026-12-05;

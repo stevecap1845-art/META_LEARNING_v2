@@ -1,0 +1,33 @@
+Phase 4: the test problems, summary only (rules.md, dated entries of 2026-12-07)
+The test problems stay unopened until Phase 10, so this report lists no single test
+problem and shows no feature value. Made by scripts/phase4_problems.py test, after the
+training files; summarised by scripts/phase4_problem_report.py.
+
+1. MA-BBOB test set (problems_test.csv), built as the training problems are:
+  f(x) = 10^(10 * sum_i w_i * (log10(df_i(x)) + 8) / s_i - 8)
+  df_i(x) = f_i(x - x* + x_i*) - f_i*, kept between 1e-12 and 1e20
+  f_i is BBOB function i with its instance, x_i* and f_i* its own optimum and optimum
+  value, s_i ioh's scale factor for function i, w_i its weight, and x* the problem's
+  optimum, drawn uniformly in [-4, 4]^d. At x* every df_i is 1e-12, so
+  f_opt = 10^(-40 * sum_i w_i / s_i - 8). (ioh 0.3.22, ManyAffine; checked against
+  ioh's own values to a relative difference of about 1e-12.)
+   720 problems in d = 5, 10 and 20: 10 per family and dimension, in all 72 cells.
+   The power check (rule 17), right after the training runs, sets whether the first 5
+   or all 10 per family are run.
+   functions per problem: one 246, two 233, three 241
+   family function's weight: smallest 0.345, median 0.723, largest 1.000
+   BBOB instances of the functions used: 3 to 100
+   optimum coordinates: -4.000 to 3.999
+   problem seeds 90,000 to 90,719; problem indices 2,000 to 2,719
+   checks, rerun on the stored rows: all 720 pass (the family function first and weighing most; every function from the family's fold; weights positive and summing to 1; instances from 3 to 100; the optimum inside [-4, 4]^d; ioh's optimum at x* and f(x*) equal to it; the stored f_opt equal to the rebuilt problem's).
+
+2. BBOB test set (problems_test_bbob.csv)
+   72 problems: ioh's 24 BBOB functions, instance 2, in d = 5, 10 and 20; problem
+   indices 3,000 to 3,071; the stored f_opt equals ioh's for all of them.
+
+3. Apart from the training set
+   no problem index, seed or optimum is shared with problems_train.csv.
+
+4. Features (values not shown)
+   features_test.csv: 720 samples, one per problem, sample seeds 150,000 to 150,719, 0 failed
+   features_test_bbob.csv: 72 samples, one per problem, sample seeds 160,000 to 160,071, 0 failed
