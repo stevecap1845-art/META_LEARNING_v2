@@ -205,7 +205,8 @@ def build_algorithm(config: dict):
     """
     Return the algorithm that ``config["algorithm"]`` names: ``"ea"`` for
     :class:`EvolutionaryAlgorithm`, ``"CMAES"`` for pycma's CMA-ES
-    (:class:`~aad.pycma_algorithm.PycmaAlgorithm`), and any other value is
+    (:class:`~aad.pycma_algorithm.PycmaAlgorithm`), ``"random"`` for random
+    search (:class:`~aad.random_search.RandomSearch`), and any other value is
     looked up in :data:`~aad.mealpy_algorithms.MEALPY_REGISTRY`.
 
     A configuration without ``"algorithm"`` raises ValueError. It used to
@@ -228,6 +229,9 @@ def build_algorithm(config: dict):
     if config["algorithm"] == "CMAES":
         from .pycma_algorithm import PycmaAlgorithm
         return PycmaAlgorithm(config)
+    if config["algorithm"] == "random":
+        from .random_search import RandomSearch
+        return RandomSearch(config)
     from .mealpy_algorithms import MealpyAlgorithm
     return MealpyAlgorithm(config)
 

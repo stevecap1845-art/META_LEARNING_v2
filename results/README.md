@@ -46,6 +46,16 @@ something (for example paid API answers).
 | `phase2/candidate_check.csv` | `scripts/phase2_candidate_check.py`: each of the 92 candidates on ioh F1 and F15 (instance 1), d = 5 and 20, budget 2,000 × d, run twice with the same seed; evaluations, exact budget, identical rerun, points outside the box, failure, restarts, f − f_opt, seconds | yes, same code | about 2.5 min on 15 workers |
 | `phase2/candidate_check.txt` | the check's summary: exact budget 368 of 368, identical rerun 368 of 368, no failure 368 of 368, no point outside the box 366 of 368 (SA in d = 20) | yes, same run | with the above |
 
+## Phase 3
+
+| File | What it is | Current? | Cost to rebuild |
+|---|---|---|---|
+| `phase3/pilot_runs.csv` | `scripts/phase3_pilot.py`, the screening pilot (rule 13): 92 candidates and random search × 24 BBOB functions (ioh, instance 1) × d = 5, 10, 20 × 5 runs = 33,480 rows, budget 1,950 × d. Per run: problem index, seed, evaluations, best f and f − f_opt, seconds, restarts, points outside the box, failure, and the best f − f_opt after each 5 % of the budget. 15.5 MB | yes, 2026-12-05, branch `phase3-screening-pilot` on `477906a` plus the uncommitted Phase 3 changes | about 83 min on 15 workers |
+| `phase3/pilot_report.txt` | `scripts/phase3_report.py`: what the screening rule was set from (failures, each candidate against random search, near-duplicates, spread between seeds), then the time per evaluation and the Phase 5 cost | yes, same runs | under a minute, all four files together |
+| `phase3/screening.json` | the screening rule applied: 92 kept, 0 dropped, with the number of the 72 problems on which each candidate beats random search | yes, same runs | with the above |
+| `phase3/timing.csv` | seconds per run and microseconds per evaluation, per candidate (and random search) and dimension | yes, same runs | with the above |
+| `phase3/cost_estimate.txt` | Phase 5's cost for the 92 kept candidates: 2,373 CPU hours, 6.6 days on 15 workers | yes, same runs | with the above |
+
 ## Inherited (not evidence)
 
 | Folder | What it is |

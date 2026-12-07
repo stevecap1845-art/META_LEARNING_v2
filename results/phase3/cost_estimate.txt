@@ -1,0 +1,4 @@
+Phase 5 cost estimate from the pilot's speeds (plain BBOB), with MA-BBOB's extra cost per evaluation added for the MA-BBOB problems (rule 6), measured 2026-12-04
+Candidates: the 92 kept by the screening rule (rule 13; 0 dropped); budget 1,950 x d; 480 development problems x 10 runs and 120 test problems x 30 runs per dimension (rules 6 and 8 proposals), plus the sealed BBOB test set (24 functions, instance 2) x 30 runs
+CPU hours: 2,373; on 15 workers: 6.6 days
+Not included: the SBS's own runs at the full budget (one candidate) and the feature samples.

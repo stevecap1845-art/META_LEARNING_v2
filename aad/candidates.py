@@ -58,6 +58,12 @@ def _all_candidates():
 
 CANDIDATES = _all_candidates()
 
+# Random search: the screening pilot's reference, not a candidate (rule 13)
+RANDOM_SEARCH = Candidate("random-search", "random")
+
+# Algorithms that run until the budget ends them, with no generation count
+NO_GENERATIONS = ("CMAES", "random")
+
 
 def evaluations_per_generation(algorithm: str, population: int) -> float:
     """Evaluations one generation spends, from the Phase 0 audit and checked
@@ -79,8 +85,9 @@ def evaluations_per_generation(algorithm: str, population: int) -> float:
 def generations(candidate: Candidate, budget: int):
     """⌈(budget − first population) ÷ evaluations per generation⌉, so the run
     reaches its budget and the evaluation counter stops it there (rule 4).
-    None for pycma, which restarts until the budget is used."""
-    if candidate.algorithm == "CMAES":
+    None for pycma, which restarts until the budget is used, and for random
+    search."""
+    if candidate.algorithm in NO_GENERATIONS:
         return None
     rest = budget - candidate.population
     per_generation = evaluations_per_generation(candidate.algorithm, candidate.population)
@@ -90,7 +97,7 @@ def generations(candidate: Candidate, budget: int):
 def candidate_config(candidate: Candidate, budget: int, seed: int) -> dict:
     """The configuration ``build_algorithm`` takes for this candidate."""
     config = {"algorithm": candidate.algorithm, "seed": seed}
-    if candidate.algorithm == "CMAES":
+    if candidate.algorithm in NO_GENERATIONS:
         return config
     config["population_size"] = candidate.population
     config["max_generations"] = generations(candidate, budget)

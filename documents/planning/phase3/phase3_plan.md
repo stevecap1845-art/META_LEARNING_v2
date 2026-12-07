@@ -123,7 +123,7 @@ need for the screening decision.
 | Step | Ask before going on? |
 |---|---|
 | Your decisions on rules 13, 17 and 6 and the time available | done 2026-12-05 |
-| Commit and push the `rules.md` entries and this plan | yes |
-| Write the code and tests, and run the pilot, on the branch | no |
-| Show you the pilot report; you set the screening rule | yes |
-| Merge the branch into `main` and push | yes |
+| Commit and push the `rules.md` entries and this plan | done 2026-12-05 (`477906a`) |
+| Write the code and tests, and run the pilot, on the branch | done 2026-12-05 |
+| Show you the pilot report; you set the screening rule | done 2026-12-05: the Phase 1 rule; no candidate dropped |
+| Merge the branch into `main` and push | done 2026-12-07, with your approval |

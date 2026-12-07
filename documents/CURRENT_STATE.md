@@ -1,7 +1,7 @@
 # Current state of the work
 
 Update this file at the end of every working session.
-Last updated: 2026-12-05.
+Last updated: 2026-12-07.
 
 ## Summary
 
@@ -21,8 +21,11 @@ needs that part of the code. Phase 1's rules were written on 2026-12-05
 deferred to the phase that needs them, each decided before the data it
 affects exists. They were committed and pushed on 2026-12-05, which closed
 Phase 1. Phase 2 was closed the same day: one call now runs any of the 92
-candidates with an exact budget and seed (`aad/runner.py`). The work is a thesis with a paper drawn from it, to be finished in
-under 3 months.
+candidates with an exact budget and seed (`aad/runner.py`). Phase 3's
+screening pilot ran the same day: every candidate beats random search on at
+least 9 of the 72 BBOB problems, and the screening rule you set keeps all 92;
+the phase was closed on 2026-12-07. The work is a thesis with a paper drawn
+from it, to be finished in under 3 months.
 
 ## Done
 
@@ -49,6 +52,8 @@ under 3 months.
 | 2026-12-05 | Phase 2 code on the branch `phase2-code-foundations`: `cma` 4.6.0 installed and pinned; 7 new modules (seeds, evaluation counter, 92 candidates, pycma, runner, scoring, pflacco bridge); D1, D2, D3, D5, D6, D10, D12, D13, D15, D16 and D17 fixed; 118 tests pass three times; every candidate uses exactly its budget and repeats exactly (368 of 368) | [context/phase2_context.md](context/phase2_context.md), `results/phase2/` |
 | 2026-12-05 | Phase 2 closed: SA's points outside the box left as mealpy makes them (your decision, a dated rule 4 entry); committed, merged into `main` and pushed | [context/phase2_context.md §8](context/phase2_context.md#8-closing-2026-12-05) |
 | 2026-12-05 | Phase 3 plan drafted and decided: rule 6, MA-BBOB problems plus a sealed BBOB test set (instance 2); no time limit for Phase 5, so no cuts; the screening pilot's protocol fixed, with the drop rule set after its results (a reported deviation); rule 17 moved to before Phase 5 | [planning/phase3/phase3_plan.md](planning/phase3/phase3_plan.md), `rules.md` dated entries |
+| 2026-12-05 | Phase 3 pilot: 92 candidates and random search on the 24 BBOB functions (instance 1) in d = 5, 10 and 20, 5 runs each, 33,480 runs in 83 minutes, no failures. Every candidate beats random search on at least 9 of 72 problems; pycma's CMA-ES is the best on 49. You set the screening rule (the Phase 1 rule): no candidate dropped, all 92 kept. Phase 5 estimated at 6.6 days | [context/phase3_context.md](context/phase3_context.md), `results/phase3/` |
+| 2026-12-07 | Phase 3 closed: committed, merged into `main` and pushed | [context/phase3_context.md §5](context/phase3_context.md#5-closing-2026-12-07) |
 
 ## Waiting on you
 
@@ -64,12 +69,11 @@ dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
 
 ## Next steps
 
-1. Phase 3, screening and timing pilot
-   ([planning/phase3/phase3_plan.md](planning/phase3/phase3_plan.md)): the
-   pilot runs next; you set the screening rule after seeing its report.
-2. Phase 4 can start beside Phase 3, now that rule 6 (problems) is decided:
-   its first task is the MA-BBOB problem generator.
-3. Before Phase 5: rule 17 (power check) and rule 8 (runs).
+1. Phase 4, landscape features: draft its plan first. Its first task is the
+   MA-BBOB problem generator of rule 6.
+2. Before Phase 5 starts: rule 17 (power check), before any test problem is
+   generated, and rule 8 (runs), from the spread between seeds that Phase 3
+   measured.
 
 ## Known problems in this code
 
@@ -84,7 +88,7 @@ part of the code. Details and evidence are in
 |---|---|
 | Phase 1 | D16 decide each candidate's fixed settings: settled by rule 2 (mealpy's defaults, DE's F = 0.5) |
 | Phase 2 (fixed 2026-12-05) | D1 a configuration without `algorithm` runs PSO; D2 `EA_Designer` always runs the EA; D3 defaults to the space without `algorithm`; D5 no seeds (mealpy never repeats), and mealpy's SHADE draws from numpy's global generator, so the global generators are reset before every run (rule 9); D6 no evaluation budget (30 to 420 evaluations for the same settings); D10 failed runs not recorded, best-of-runs reported; D12 16 of 24 home-made BBOB functions wrong and 2 off by a constant (use ioh instead); D13 missing and unseeded tests; D15 an algorithm can report a worse best than it evaluated; D16 pass the settings chosen in Phase 1; D17 set each algorithm's generation count from the budget, since evaluations per generation differ and several algorithms plan on the generation count |
-| Phase 3 | D18 AO, AOA and mealpy's CMA_ES worse than random search at 5,000 evaluations; BBO, HHO and SA on one function each. mealpy's CMA_ES is no longer a candidate (rule 1) |
+| Phase 3 (settled 2026-12-05) | D18 AO, AOA and mealpy's CMA_ES worse than random search at 5,000 evaluations; BBO, HHO and SA on one function each. mealpy's CMA_ES is no longer a candidate (rule 1). The pilot measured the rest on all 72 problems: each beats random search on at least 9 (AOA the fewest), so the screening rule keeps them ([phase3_context.md §4](context/phase3_context.md#4-the-screening-decision-2026-12-05)) |
 | Phase 4 | D7 home-made features: double evaluation, misleading names (only if they are used) |
 | Phase 7 | D8 surrogate predictions treated as measured results; D9 uncertainty in the wrong units, RF not exactly repeatable |
 | Phase 8 | D4 the Gemini client is not installed, so every LLM call silently becomes a rule-based pick; the problem's name is in the prompt |

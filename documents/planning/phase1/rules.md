@@ -327,6 +327,7 @@ Deferred to the start of Phase 3, where the pilot that feeds it runs.
 | 2026-12-05 | 3 | time available for Phase 5: no limit is set, so the cuts in rule 3 are not used | the owner's decision; Phase 5 is estimated at about a week of computing |
 | 2026-12-05 | 13 | the screening pilot's protocol is fixed, below; the rule that drops candidates is set by the owner after seeing the pilot's results | the owner's choice. This departs from rule 16, which writes rules before the data they affect is seen, and the write-up reports it as a deviation. Every method chooses from the same candidate list, so screening favours none of them |
 | 2026-12-05 | 17 | deadline moved: decided before Phase 5 starts, before any test problem is generated | the owner's choice; it was due at the start of Phase 3 |
+| 2026-12-05 | 13 | the screening rule, set after the pilot: a candidate is dropped if any of its runs fails, or if its median score beats random search's on none of the 72 pilot problems; of two candidates whose median scores differ by less than 0.1 on every problem, the one listed first is kept. Result: no candidate dropped; all 92 go to Phase 5 | the owner's decision after seeing the pilot report. It is the rule the Phase 1 plan proposed before any data; only its confirmation came after the results, which the write-up reports as a deviation from rule 16 |
 
 ### Rule 6, decided 2026-12-05: problems
 

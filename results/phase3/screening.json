@@ -1,0 +1,375 @@
+{
+ "rule": "rules.md, rule 13, set on 2026-12-05 after the pilot: dropped if any run fails or its median beats random search's on none of the 72 problems; of two candidates within 0.1 of each other on every problem, the first listed is kept",
+ "problems": 72,
+ "kept": [
+  {
+   "candidate": "ea-tournament-sbx-gaussian-p20",
+   "beats_random_search": 68
+  },
+  {
+   "candidate": "ea-tournament-sbx-gaussian-p50",
+   "beats_random_search": 70
+  },
+  {
+   "candidate": "ea-tournament-sbx-gaussian-p100",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "ea-tournament-sbx-polynomial-p20",
+   "beats_random_search": 68
+  },
+  {
+   "candidate": "ea-tournament-sbx-polynomial-p50",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "ea-tournament-sbx-polynomial-p100",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "ea-tournament-uniform-gaussian-p20",
+   "beats_random_search": 68
+  },
+  {
+   "candidate": "ea-tournament-uniform-gaussian-p50",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "ea-tournament-uniform-gaussian-p100",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "ea-tournament-uniform-polynomial-p20",
+   "beats_random_search": 69
+  },
+  {
+   "candidate": "ea-tournament-uniform-polynomial-p50",
+   "beats_random_search": 70
+  },
+  {
+   "candidate": "ea-tournament-uniform-polynomial-p100",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "ea-roulette-sbx-gaussian-p20",
+   "beats_random_search": 69
+  },
+  {
+   "candidate": "ea-roulette-sbx-gaussian-p50",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "ea-roulette-sbx-gaussian-p100",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "ea-roulette-sbx-polynomial-p20",
+   "beats_random_search": 67
+  },
+  {
+   "candidate": "ea-roulette-sbx-polynomial-p50",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "ea-roulette-sbx-polynomial-p100",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "ea-roulette-uniform-gaussian-p20",
+   "beats_random_search": 67
+  },
+  {
+   "candidate": "ea-roulette-uniform-gaussian-p50",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "ea-roulette-uniform-gaussian-p100",
+   "beats_random_search": 70
+  },
+  {
+   "candidate": "ea-roulette-uniform-polynomial-p20",
+   "beats_random_search": 68
+  },
+  {
+   "candidate": "ea-roulette-uniform-polynomial-p50",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "ea-roulette-uniform-polynomial-p100",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "ABC-p20",
+   "beats_random_search": 70
+  },
+  {
+   "candidate": "ABC-p50",
+   "beats_random_search": 67
+  },
+  {
+   "candidate": "ABC-p100",
+   "beats_random_search": 67
+  },
+  {
+   "candidate": "AO-p20",
+   "beats_random_search": 23
+  },
+  {
+   "candidate": "AO-p50",
+   "beats_random_search": 33
+  },
+  {
+   "candidate": "AO-p100",
+   "beats_random_search": 43
+  },
+  {
+   "candidate": "AOA-p20",
+   "beats_random_search": 9
+  },
+  {
+   "candidate": "AOA-p50",
+   "beats_random_search": 10
+  },
+  {
+   "candidate": "AOA-p100",
+   "beats_random_search": 11
+  },
+  {
+   "candidate": "ARO-p20",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "ARO-p50",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "ARO-p100",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "BBO-p20",
+   "beats_random_search": 60
+  },
+  {
+   "candidate": "BBO-p50",
+   "beats_random_search": 68
+  },
+  {
+   "candidate": "BBO-p100",
+   "beats_random_search": 69
+  },
+  {
+   "candidate": "DE-p20",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "DE-p50",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "DE-p100",
+   "beats_random_search": 69
+  },
+  {
+   "candidate": "EO-p20",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "EO-p50",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "EO-p100",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "GA-p20",
+   "beats_random_search": 65
+  },
+  {
+   "candidate": "GA-p50",
+   "beats_random_search": 62
+  },
+  {
+   "candidate": "GA-p100",
+   "beats_random_search": 64
+  },
+  {
+   "candidate": "GJO-p20",
+   "beats_random_search": 65
+  },
+  {
+   "candidate": "GJO-p50",
+   "beats_random_search": 70
+  },
+  {
+   "candidate": "GJO-p100",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "GWO-p20",
+   "beats_random_search": 70
+  },
+  {
+   "candidate": "GWO-p50",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "GWO-p100",
+   "beats_random_search": 70
+  },
+  {
+   "candidate": "HBA-p20",
+   "beats_random_search": 70
+  },
+  {
+   "candidate": "HBA-p50",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "HBA-p100",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "HHO-p20",
+   "beats_random_search": 62
+  },
+  {
+   "candidate": "HHO-p50",
+   "beats_random_search": 67
+  },
+  {
+   "candidate": "HHO-p100",
+   "beats_random_search": 67
+  },
+  {
+   "candidate": "JADE-p20",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "JADE-p50",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "JADE-p100",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "L_SHADE-p20",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "L_SHADE-p50",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "L_SHADE-p100",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "MPA-p20",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "MPA-p50",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "MPA-p100",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "MVO-p20",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "MVO-p50",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "MVO-p100",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "PSO-p20",
+   "beats_random_search": 69
+  },
+  {
+   "candidate": "PSO-p50",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "PSO-p100",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "RIME-p20",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "RIME-p50",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "RIME-p100",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "SCA-p20",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "SCA-p50",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "SCA-p100",
+   "beats_random_search": 70
+  },
+  {
+   "candidate": "SHADE-p20",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "SHADE-p50",
+   "beats_random_search": 70
+  },
+  {
+   "candidate": "SHADE-p100",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "SMA-p20",
+   "beats_random_search": 72
+  },
+  {
+   "candidate": "SMA-p50",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "SMA-p100",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "WOA-p20",
+   "beats_random_search": 61
+  },
+  {
+   "candidate": "WOA-p50",
+   "beats_random_search": 68
+  },
+  {
+   "candidate": "WOA-p100",
+   "beats_random_search": 71
+  },
+  {
+   "candidate": "SA-p2",
+   "beats_random_search": 50
+  },
+  {
+   "candidate": "CMAES",
+   "beats_random_search": 72
+  }
+ ],
+ "dropped": []
+}

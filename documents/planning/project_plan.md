@@ -37,7 +37,7 @@ them beats both, and find out where each one wins.
 | 0 | Environment and code health | Does the code run, and what is broken? | none | 1 to 2 days (done) |
 | 1 | Experimental rules | What are the rules every later phase follows? | 0 | 1 to 2 days (done) |
 | 2 | Code foundations | Can every candidate run fairly, seeded and within budget? | 1 | 1 to 2 weeks (done) |
-| 3 | Screening and timing pilot | Which candidates work, and what does the full study cost? | 2 | 3 to 5 days |
+| 3 | Screening and timing pilot | Which candidates work, and what does the full study cost? | 2 | 3 to 5 days (done) |
 | 4 | Landscape features | Are the pflacco features stable and affordable? | 2 | 3 to 5 days |
 | 5 | Performance dataset | How does each candidate do on each problem? | 3, 4 | 1 to 2 weeks, mostly compute |
 | 6 | Baselines | What is the bar to beat? | 5 | 2 to 3 days |
@@ -184,7 +184,12 @@ budget and repeats exactly with the same seed.
 ## Phase 3: Screening and timing pilot
 
 Find out which candidates are worth keeping and what the full study will cost,
-before spending the compute.
+before spending the compute. Done: closed on 2026-12-07
+([phase3/phase3_plan.md](phase3/phase3_plan.md),
+[../context/phase3_context.md](../context/phase3_context.md)); the results are
+in `results/phase3/`. All 92 candidates are kept, and Phase 5 is estimated at
+about 6.6 days on 15 workers, with no time limit set. The power check (task 4)
+moved to before Phase 5 by a dated entry for rule 17.
 
 Tasks:
 1. First decide rules 13 (screening) and 17 (power check), before any
