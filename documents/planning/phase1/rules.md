@@ -328,6 +328,40 @@ Deferred to the start of Phase 3, where the pilot that feeds it runs.
 | 2026-12-05 | 13 | the screening pilot's protocol is fixed, below; the rule that drops candidates is set by the owner after seeing the pilot's results | the owner's choice. This departs from rule 16, which writes rules before the data they affect is seen, and the write-up reports it as a deviation. Every method chooses from the same candidate list, so screening favours none of them |
 | 2026-12-05 | 17 | deadline moved: decided before Phase 5 starts, before any test problem is generated | the owner's choice; it was due at the start of Phase 3 |
 | 2026-12-05 | 13 | the screening rule, set after the pilot: a candidate is dropped if any of its runs fails, or if its median score beats random search's on none of the 72 pilot problems; of two candidates whose median scores differ by less than 0.1 on every problem, the one listed first is kept. Result: no candidate dropped; all 92 go to Phase 5 | the owner's decision after seeing the pilot report. It is the rule the Phase 1 plan proposed before any data; only its confirmation came after the results, which the write-up reports as a deviation from rule 16 |
+| 2026-12-07 | 6, 16 | the test problems of both test sets are generated in Phase 4, after the development problems and in files of their own, not in Phase 5. Phase 5 runs every candidate on the development problems first and on the test problems right after; the test results stay unopened until Phase 10, and Phases 6 to 9 use the development files only | the owner's decision, made before any problem is generated; the write-up reports it as a deviation (rule 16) |
+| 2026-12-07 | 6 | the generator's details, seeds and indices, below | rule 6 left them open; decided before any problem is generated. The owner chose weights drawn all at random over a family weight of at least 0.5 |
+| 2026-12-07 | 10 | the stability test uses the development problems only and is computed separately in each dimension (480 problems each); a feature is dropped if it is constant, missing on more than 5% of problems, or unstable in any of the three dimensions. A test problem's features come from one sample (seed below), as a method gets one sample on a test problem (rule 4) | rule 10 did not say on which problems the test runs or whether dimensions are pooled; pooled, differences between dimensions would count as differences between problems. Decided before any feature is computed |
+| 2026-12-07 | 17 | deadline moved again: decided right after Phase 5's runs on the development problems and before any test run, from how much scores vary between the 20 development problems of a family. It sets whether the first 5 or all 10 MA-BBOB test problems per family and dimension are run. Phase 4 generates 10, so the test files never change; replicates 5 to 9 are used only if the power check calls for them | the owner's decision. The test problems are now generated in Phase 4, and only the development runs show how much the problems of one family differ. No test result exists when it is decided |
+
+### Rule 6, 2026-12-07: the generator's details, seeds and indices
+
+- The folds are drawn as rule 7 says, with one generator, numpy's
+  `default_rng(1)`: each group's functions are permuted, groups in order 1
+  to 5, then the four left over, in group order, are permuted. The
+  assignment is recorded with the problems.
+- Each MA-BBOB problem's draws come from numpy's `default_rng` seeded with
+  the problem's seed, in this order: the number of other functions (0, 1 or
+  2, equally likely); which ones, without replacement, from the other five
+  functions of the family's fold; the weights; one BBOB instance for each of
+  the 24 functions; the optimum's location, uniform in [−4, 4]^d.
+- Weights: one number per function in the problem, drawn uniformly from 0
+  to 1 and scaled to sum to 1. The largest goes to the family function, the
+  rest to the other functions in the order they were drawn. A problem with
+  one function has weight 1. Functions not in the problem have weight 0.
+- Instances are drawn uniformly from 3 to 100, so instance 1 (the screening
+  pilot) and instance 2 (the BBOB test set) are never used. Only the
+  instances of the functions in the problem matter.
+- ioh's default scale factors.
+- Seeds and indices (rule 9). The dimension position is 0, 1 and 2 for
+  d = 5, 10 and 20.
+  - Development problem k = 0 to 1,439, in the order dimension, family,
+    replicate (0 to 19): problem seed 10,000 + k, problem index 72 + k,
+    feature sample seeds 100,000 + 10k + s for s = 0 to 9.
+  - MA-BBOB test problem t = 240 × dimension position + 10 × (family − 1) +
+    replicate (0 to 9): problem seed 90,000 + t, problem index 2,000 + t,
+    feature sample seed 150,000 + t.
+  - BBOB test problem u = 24 × dimension position + (function − 1), ioh's
+    instance 2: problem index 3,000 + u, feature sample seed 160,000 + u.
 
 ### Rule 6, decided 2026-12-05: problems
 

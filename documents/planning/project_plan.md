@@ -74,7 +74,8 @@ estimates with measured ones.
   `CURRENT_STATE.md`, commit and push.
 - Seeds everywhere. A failed run is recorded as a failure, never silently
   replaced.
-- The test problems built in Phase 5 are not looked at until Phase 10.
+- The test problems, generated in Phase 4 and run in Phase 5, are not looked
+  at until Phase 10.
 
 ## Phase 0: Environment and code health
 
@@ -212,24 +213,31 @@ available.
 
 ## Phase 4: Landscape features
 
-Compute pflacco features for every training and test problem, and check that
-they are stable and affordable.
+Generate the training and the test problems as separate files, the training
+set first, compute pflacco features for both, and check on the training
+problems that the features are stable and affordable. Plan:
+[phase4/phase4_plan.md](phase4/phase4_plan.md).
 
 Tasks:
-1. First decide rule 6 (problems) and add it to `rules.md`.
+1. First decide rule 6 (problems) and add it to `rules.md`. Done 2026-12-05;
+   the generator's details, rule 10's stability test and the timing of rule
+   17 followed on 2026-12-07.
 2. A seeded problem generator for those problems, with the four folds of rule
    7 (moved from Phase 2).
-3. Compute the feature groups of rule 10 from the Sobol sample for every
-   problem.
-4. Recompute them with 10 sample seeds and drop the features that rule 10's
-   stability test rejects.
-5. Record each feature group's cost in function evaluations.
+3. The training set: its problem file, then the feature groups of rule 10
+   from 10 Sobol sample seeds per problem. Drop the features that rule 10's
+   stability test rejects, on the training problems only, and record each
+   feature group's cost.
+4. The test set, after the training set and in separate files: the MA-BBOB
+   test problems (10 per family and dimension, for the power check) and the
+   72 BBOB problems of instance 2, with features from one sample each.
 
-Outputs: `results/phase4/features_train.csv`, `results/phase4/features_test.csv`,
-a stability table.
+Outputs: `results/phase4/problems_train.csv` and `features_train.csv`, a
+stability table and the kept features; `problems_test.csv`,
+`problems_test_bbob.csv` and their features.
 
-Done when: every problem has a complete feature row, and the kept features
-and their cost are listed.
+Done when: every problem has its feature rows, the training and test files
+share no problem, and the kept features and their cost are listed.
 
 ## Phase 5: Performance dataset
 
@@ -243,8 +251,12 @@ Tasks:
    and resumes after an interruption.
 3. Build the training set: every candidate × every development problem × the
    runs of rule 8.
-4. Build the test set the same way, then leave it unopened until Phase 10.
-5. Integrity checks: no missing cells, every failure recorded, seeds as
+4. Right after, decide rule 17 (power check) from how much scores vary
+   between the development problems of a family: it sets whether 5 or 10
+   MA-BBOB test problems per family are run.
+5. Build the test set the same way, straight after, then leave it unopened
+   until Phase 10.
+6. Integrity checks: no missing cells, every failure recorded, seeds as
    rule 9 says.
 
 Outputs: `results/phase5/performance_train.json`,

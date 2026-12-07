@@ -54,6 +54,7 @@ from it, to be finished in under 3 months.
 | 2026-12-05 | Phase 3 plan drafted and decided: rule 6, MA-BBOB problems plus a sealed BBOB test set (instance 2); no time limit for Phase 5, so no cuts; the screening pilot's protocol fixed, with the drop rule set after its results (a reported deviation); rule 17 moved to before Phase 5 | [planning/phase3/phase3_plan.md](planning/phase3/phase3_plan.md), `rules.md` dated entries |
 | 2026-12-05 | Phase 3 pilot: 92 candidates and random search on the 24 BBOB functions (instance 1) in d = 5, 10 and 20, 5 runs each, 33,480 runs in 83 minutes, no failures. Every candidate beats random search on at least 9 of 72 problems; pycma's CMA-ES is the best on 49. You set the screening rule (the Phase 1 rule): no candidate dropped, all 92 kept. Phase 5 estimated at 6.6 days | [context/phase3_context.md](context/phase3_context.md), `results/phase3/` |
 | 2026-12-07 | Phase 3 closed: committed, merged into `main` and pushed | [context/phase3_context.md §5](context/phase3_context.md#5-closing-2026-12-07) |
+| 2026-12-07 | Phase 4 plan drafted and decided: the training and the test problems are made in Phase 4 as separate files, training first, and run in Phase 5 in that order; the generator's details (weights drawn all at random, instances 3 to 100), seeds and indices fixed for both sets; rule 10's stability test per dimension on the training problems only; rule 17 decided right after the training runs, with 10 test problems per family generated | [planning/phase4/phase4_plan.md](planning/phase4/phase4_plan.md), `rules.md` dated entries |
 
 ## Waiting on you
 
@@ -69,11 +70,13 @@ dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
 
 ## Next steps
 
-1. Phase 4, landscape features: draft its plan first. Its first task is the
-   MA-BBOB problem generator of rule 6.
-2. Before Phase 5 starts: rule 17 (power check), before any test problem is
-   generated, and rule 8 (runs), from the spread between seeds that Phase 3
-   measured.
+1. Phase 4, landscape features
+   ([planning/phase4/phase4_plan.md](planning/phase4/phase4_plan.md)): the
+   plan and its decisions wait for your approval to commit and push; then
+   the generator, the training set and the test set, on a branch.
+2. Before Phase 5 starts: rule 8 (runs), from the spread between seeds that
+   Phase 3 measured. Rule 17 (power check) comes right after Phase 5's
+   training runs, before any test run.
 
 ## Known problems in this code
 
