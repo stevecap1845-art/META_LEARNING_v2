@@ -102,7 +102,9 @@ def folds_line(folds):
     return "; ".join(f"{k}: " + ", ".join(f"F{f}" for f in v) for k, v in folds.items())
 
 
-def problem_block(row, samples):
+def describe(row):
+    """The lines that describe a training problem: its makeup, formula,
+    optimum and seeds."""
     makeup = makeup_of(row)
     d, family = int(row["dimension"]), int(row["family"])
     parts = list(zip(makeup["functions"], makeup["weights"]))
@@ -122,6 +124,11 @@ def problem_block(row, samples):
     lines += [f"          f_opt = f(x*) = {float(row['f_opt']):.5g}",
               f"seeds   : problem {int(row['seed']):,}; feature samples {seeds[0]:,} to {seeds[-1]:,} "
               f"({50 * d:,} Sobol points each)"]
+    return lines
+
+
+def problem_block(row, samples):
+    lines = describe(row)
     failed = collections.Counter(part.split(":")[0] for s in samples if s["failure"]
                                  for part in s["failure"].split("; "))
     for group, n in failed.items():

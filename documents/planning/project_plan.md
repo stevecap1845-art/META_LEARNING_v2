@@ -39,7 +39,7 @@ them beats both, and find out where each one wins.
 | 2 | Code foundations | Can every candidate run fairly, seeded and within budget? | 1 | 1 to 2 weeks (done) |
 | 3 | Screening and timing pilot | Which candidates work, and what does the full study cost? | 2 | 3 to 5 days (done) |
 | 4 | Landscape features | Are the pflacco features stable and affordable? | 2 | 3 to 5 days (done) |
-| 5 | Performance dataset | How does each candidate do on each problem? | 3, 4 | 1 to 2 weeks, mostly compute |
+| 5 | Performance dataset | How does each candidate do on each problem? | 3, 4 | 3 to 4 weeks, mostly compute |
 | 6 | Baselines | What is the bar to beat? | 5 | 2 to 3 days |
 | 7 | Surrogate and meta-learner | How well does the meta-learner choose on problems it has not seen? | 5, 6 | 1 to 2 weeks |
 | 8 | LLM recommender | How well does the LLM choose from features alone? | 4, 6 | 1 to 2 weeks |
@@ -248,23 +248,34 @@ share no problem, and the kept features and their cost are listed.
 Step 2 of the working plan at full scale: run every candidate on every problem
 several times. This dataset feeds every later phase.
 
+Plan: [phase5/phase5_plan.md](phase5/phase5_plan.md).
+
 Tasks:
 1. First decide rule 8 (runs per candidate and problem) and add it to
-   `rules.md`.
+   `rules.md`. Done 2026-12-07: 30 runs on each training and each test
+   problem.
 2. A runner that runs in parallel, writes each result as soon as it finishes,
    and resumes after an interruption.
-3. Build the training set: every candidate × every development problem × the
-   runs of rule 8.
-4. Right after, decide rule 17 (power check) from how much scores vary
-   between the development problems of a family: it sets whether 5 or 10
-   MA-BBOB test problems per family are run.
-5. Build the test set the same way, straight after, then leave it unopened
+3. A trial on a few training problems, whose results the owner checks before
+   the training runs; it also measures the speed with 15 and 23 workers.
+   Done 2026-12-07 and 2026-12-08: 5,520 runs, all checked. It also showed
+   Windows running the runs at half speed in the background, which the
+   runner now prevents.
+4. Build the training set: every candidate × every development problem × the
+   runs of rule 8 (about 14.5 days of computing on 15 workers, measured after
+   the trial).
+5. Right after, decide rule 17 (power check) with the owner, from how much
+   scores vary between the development problems of a family: it sets whether
+   5 or 10 MA-BBOB test problems per family are run.
+6. Build the test set the same way, straight after, then leave it unopened
    until Phase 10.
-6. Integrity checks: no missing cells, every failure recorded, seeds as
+7. Integrity checks: no missing cells, every failure recorded, seeds as
    rule 9 says.
 
-Outputs: `results/phase5/performance_train.json`,
-`results/phase5/performance_test.json`, an integrity report.
+Outputs: `results/phase5/performance_train.csv`,
+`results/phase5/performance_test.csv` and the BBOB test set's, an integrity
+report. The raw runs stay on the owner's computer, outside git, with a
+backup.
 
 Done when: both sets are complete and pass the integrity checks.
 

@@ -76,6 +76,23 @@ dated entries of 2026-12-07). The test files are not opened until Phase 10.
 | `phase4/problems_train_report.txt` | `scripts/phase4_problem_report.py`: every training problem written out: its functions, weights and instances, its formula, optimum and f_opt, its seeds, any failure, and the mean over its 10 samples of nine kept features. 1.3 MB | yes, same | under a minute, both reports together |
 | `phase4/problems_test_report.txt` | the test sets in summary only (counts, makeup ranges, the checks rerun, no overlap with training, the feature files' completeness); no single test problem and no feature value, since the test problems stay unopened until Phase 10 | yes, same | with the above |
 
+## Phase 5
+
+Written by `scripts/phase5_runs.py` and `scripts/phase5_report.py`, which the
+owner runs (`documents/context/phase5_context.md` §4). The raw run files are
+kept out of git (Phase 5 plan, decision 3): keep a backup copy of them.
+
+| File | What it is | Current? | Cost to rebuild |
+|---|---|---|---|
+| `phase5/trial_runs.csv`, `phase5/trial_parts.csv` | the trial: 92 candidates × 6 training problems × runs 0 to 9, and the time of each part (15 and 23 workers) | yes, 2026-12-07 | about 1 hour, before the runner asked Windows for full speed |
+| `phase5/trial_report.txt` | the trial problem by problem (every run's f, the best algorithm), its checks, and the training time worked out from its speed, which was measured before the full-speed request and so comes out too long | yes, 2026-12-08 | under a minute |
+| `phase5/runs_train.csv` | every training run: 92 candidates × 1,440 problems × 30 runs, about 4 million rows, 1.8 GB. Not in git | not yet run | about 14.5 days on 15 workers |
+| `phase5/integrity_train.txt`, `phase5/performance_train.csv`, `phase5/training_report.txt` | the training runs' checks; each candidate's score on each problem; each problem, its features and then every candidate's results on it | not yet run | a few minutes |
+| `phase5/power_check.txt`, `phase5/power_check.json` | the power check (rule 17) and its result, which the test runs read | not yet decided | |
+| `phase5/runs_test.csv`, `phase5/runs_test_bbob.csv` | every test run, unopened until Phase 10. Not in git | not yet run | about 4 to 7.5 days on 15 workers |
+| `phase5/integrity_test.txt`, `phase5/performance_test.csv`, `phase5/performance_test_bbob.csv` | the test runs' checks (counts and failures only) and their score tables, unopened until Phase 10 | not yet run | a few minutes |
+| `phase5/*.log` | each job's progress, as printed on the screen. Not in git | | |
+
 ## Inherited (not evidence)
 
 | Folder | What it is |

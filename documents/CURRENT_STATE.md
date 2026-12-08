@@ -1,7 +1,7 @@
 # Current state of the work
 
 Update this file at the end of every working session.
-Last updated: 2026-12-07.
+Last updated: 2026-12-08.
 
 ## Summary
 
@@ -26,7 +26,9 @@ screening pilot ran the same day: every candidate beats random search on at
 least 9 of the 72 BBOB problems, and the screening rule you set keeps all 92;
 the phase was closed on 2026-12-07. Phase 4 was closed the same day: the
 training and the test problems are made, in separate files, with their
-features, and 32 of the 55 features are kept. The work is a thesis with a
+features, and 32 of the 55 features are kept. Phase 5's runner, reports and
+trial are done: the trial's 5,520 runs all check out, and the training runs,
+about 14.5 days on 15 workers, come next. The work is a thesis with a
 paper drawn from it, to be finished in under 3 months.
 
 ## Done
@@ -59,6 +61,9 @@ paper drawn from it, to be finished in under 3 months.
 | 2026-12-07 | Phase 4 plan drafted and decided: the training and the test problems are made in Phase 4 as separate files, training first, and run in Phase 5 in that order; the generator's details (weights drawn all at random, instances 3 to 100), seeds and indices fixed for both sets; rule 10's stability test per dimension on the training problems only; rule 17 decided right after the training runs, with 10 test problems per family generated | [planning/phase4/phase4_plan.md](planning/phase4/phase4_plan.md), `rules.md` dated entries |
 | 2026-12-07 | Phase 4 work on the branch `phase4-features`: the generator (`aad/problem_generator.py`), three scripts and 14 tests; the folds; the 1,440 training problems and their features from 10 samples each (68 minutes; one problem, F5 alone in d = 5, loses its 9 level-set features); the stability test keeps 32 of 55 features; then the test files: 720 MA-BBOB and 72 BBOB problems, with features from one sample each, none failed. Reports of the problems: every training problem written out, the test sets in summary only. 142 tests pass | [context/phase4_context.md](context/phase4_context.md), `results/phase4/` |
 | 2026-12-07 | Phase 4 closed: committed, merged into `main` and pushed | [context/phase4_context.md §6](context/phase4_context.md#6-closing-2026-12-07) |
+| 2026-12-07 | Phase 5 plan drafted and decided: rule 8, 30 runs on each training and each test problem; a trial first, whose results you check; the power check (rule 17) decided with you after the training runs; the raw runs kept on this computer, outside git, with your backup. About 10.7 days of training runs with 15 workers (8 to 9 with 23), then 3 to 5.7 days of test runs | [planning/phase5/phase5_plan.md](planning/phase5/phase5_plan.md), `rules.md` dated entry |
+| 2026-12-07 | Phase 5 code on the branch `phase5-performance`, for you to run: the runs (trial, training, test), able to carry on after any stop or power cut; the reports, including each training problem with its features and then its results; 14 tests and a hard-kill check. Nothing run in `results/phase5/` | [context/phase5_context.md](context/phase5_context.md) |
+| 2026-12-08 | Phase 5 trial, run by you: 92 candidates × 6 training problems × 10 runs, 5,520 runs, all present once, none failed; its report gives every run's f and names the best algorithm on each problem. A 30-minute test found that Windows ran the runs at half speed as background work, on the slow cores; the runner now asks for full speed, and the trial's run 0 run again with it comes out identical. Training about 14.5 days on 15 workers. 17 Phase 5 tests, 159 in all, pass | [context/phase5_context.md](context/phase5_context.md), `results/phase5/` |
 
 ## Waiting on you
 
@@ -74,11 +79,11 @@ dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
 
 ## Next steps
 
-1. Phase 5, performance dataset: draft its plan first, starting with rule 8
-   (runs per candidate and problem), from the spread between seeds that
-   Phase 3 measured. Then the training runs (about 3.6 days on 15 workers),
-   rule 17 (power check) right after them, and the test runs straight after
-   (about 3 days, more if the power check runs 10 test problems per family).
+1. Phase 5, performance dataset
+   ([planning/phase5/phase5_plan.md](planning/phase5/phase5_plan.md)): you
+   start the training runs ([context/phase5_context.md §4](context/phase5_context.md#4-how-to-run-phase-5)),
+   about 14.5 days on 15 workers. When they end, the power check (rule 17) is
+   decided together, and then you run the test runs.
 2. Before Phase 7 trains anything: how a missing feature is treated (problem
    163's level-set features).
 

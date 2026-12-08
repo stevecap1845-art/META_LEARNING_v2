@@ -1,0 +1,491 @@
+"""Phase 5 reports (rules.md, rules 9, 11 and 12, with the dated entries of
+2026-12-07). From the repository root, after the matching run command:
+
+    .venv\\Scripts\\python.exe scripts\\phase5_report.py trial
+    .venv\\Scripts\\python.exe scripts\\phase5_report.py train
+    .venv\\Scripts\\python.exe scripts\\phase5_report.py test
+
+trial: trial_report.txt: each of the 6 trial problems, then every
+algorithm's f (the best fitness value the run found) in every run, and the
+best algorithm; then the checks, the speed with 15 and with 23 workers, and
+the training time worked out from them.
+train: integrity_train.txt (every run present once, budgets, seeds,
+failures, and the trial's runs repeated identically), performance_train.csv
+(each candidate's score on each problem) and training_report.txt: each
+training problem with its features, then the results of every candidate on
+it, problem after problem. It may be run while the training runs go, to see
+the results so far.
+test: integrity_test.txt and the score tables performance_test.csv and
+performance_test_bbob.csv. The test results stay unopened until Phase 10,
+so this report shows counts and failures only, never a score.
+
+Scores follow rule 11 (log10 of f - f_opt, floored at 1e-8; a candidate's
+score on a problem is the mean of its runs) and rule 12 (a failed run scores
+as the worst run that did not fail on that problem).
+"""
+
+import collections
+import csv
+import json
+import math
+import os
+import statistics
+import sys
+import textwrap
+import warnings
+
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+from aad.candidates import CANDIDATES  # noqa: E402
+from aad.seeds import run_seed  # noqa: E402
+from phase4_problem_report import describe  # noqa: E402
+from phase5_runs import FIELDS, OUT_DIR, P4_DIR, RUNS, TRIAL_PARTS, budget, read_rows, trial_rows  # noqa: E402
+
+FLOOR = 1e-8
+EXAMPLES = 10   # examples shown per kind of integrity problem
+NAME_WIDTH = max(len(c.id) for c in CANDIDATES)
+
+
+class Runs:
+    """One run file read into arrays over (candidate, problem, run), with
+    every row checked against rules 4 and 9 on the way."""
+
+    def __init__(self, path, rows, runs=range(RUNS), budget_of=budget):
+        self.path, self.rows, self.runs = path, rows, list(runs)
+        shape = (len(CANDIDATES), len(rows), RUNS)
+        self.count = np.zeros(shape, np.int16)
+        self.failed = np.zeros(shape, bool)
+        self.error = np.full(shape, np.nan)        # f - f_opt of runs that did not fail
+        self.best_fitness = np.full(shape, np.nan)
+        self.evaluations = np.full(shape, -1, np.int64)
+        self.seconds = np.full(shape, np.nan)
+        self.issues = collections.defaultdict(list)  # kind -> examples
+        self.tail = False                            # a half-written last line
+        position = {row["index"]: k for k, row in enumerate(rows)}
+        cand = {c.id: i for i, c in enumerate(CANDIDATES)}
+        col = {name: i for i, name in enumerate(FIELDS)}
+        if not os.path.exists(path):
+            return
+        with open(path, newline="", encoding="utf-8") as fh:
+            reader = csv.reader(fh)
+            header = next(reader, None)
+            if header is not None and header != FIELDS:
+                raise SystemExit(f"{path}: its columns are not those of phase5_runs.py")
+            bad_lines, last = [], 1
+            for line, v in enumerate(reader, 2):
+                last = line
+                if len(v) != len(FIELDS):
+                    bad_lines.append(line)
+                    continue
+                k, c = position.get(v[col["index"]]), cand.get(v[col["candidate"]])
+                if k is None or c is None:
+                    self.issues["unknown problem or candidate"].append(f"line {line}")
+                    continue
+                r, d = int(v[col["run"]]), int(rows[k]["dimension"])
+                where = f"{v[col['candidate']]}, run {r}, problem {v[col['index']]}"
+                if r not in self.runs or int(v[col["seed"]]) != run_seed(int(v[col["index"]]), r):
+                    self.issues["wrong run number or seed"].append(where)
+                    continue
+                if int(v[col["budget"]]) != budget_of(d) or int(v[col["dimension"]]) != d:
+                    self.issues["wrong budget or dimension"].append(where)
+                    continue
+                self.count[c, k, r] += 1
+                if v[col["failure"]]:
+                    self.failed[c, k, r] = True
+                    continue
+                self.error[c, k, r] = float(v[col["f_minus_fopt"]])
+                self.best_fitness[c, k, r] = float(v[col["best_fitness"]])
+                self.evaluations[c, k, r] = int(v[col["evaluations"]])
+                self.seconds[c, k, r] = float(v[col["seconds"]])
+                if self.evaluations[c, k, r] != budget_of(d):
+                    self.issues["did not use exactly its budget"].append(
+                        f"{where}: {self.evaluations[c, k, r]} of {budget_of(d)}")
+        if bad_lines and bad_lines[-1] == last:
+            self.tail = True
+            bad_lines = bad_lines[:-1]
+        for line in bad_lines:
+            self.issues["a line with the wrong number of values"].append(f"line {line}")
+
+    @property
+    def expected(self):
+        mask = np.zeros(self.count.shape, bool)
+        mask[:, :, self.runs] = True
+        return mask
+
+    def summary(self):
+        """(runs present once, present more than once, missing)."""
+        expected = self.expected
+        return (int(((self.count == 1) & expected).sum()), int((self.count > 1).sum()),
+                int(((self.count == 0) & expected).sum()))
+
+    def scores(self):
+        """Every run's score (rule 11), failed runs scored as rule 12 says;
+        NaN where a run is missing."""
+        present = self.count > 0
+        with np.errstate(invalid="ignore"):
+            score = np.log10(np.maximum(self.error, FLOOR))
+        for k in range(len(self.rows)):
+            ok = present[:, k, :] & ~self.failed[:, k, :]
+            if ok.any():
+                block = score[:, k, :]
+                block[present[:, k, :] & self.failed[:, k, :]] = block[ok].max()
+        return np.where(present, score, np.nan)
+
+    def table(self):
+        """Per (candidate, problem): runs, failures, mean, sd, best and worst
+        score, and mean seconds per run that did not fail."""
+        score = self.scores()
+        present = self.count > 0
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)  # all-NaN slices of problems not yet run
+            runs = present.sum(axis=2)
+            return {"runs": runs,
+                    "failures": (present & self.failed).sum(axis=2),
+                    "mean": np.nanmean(score, axis=2),
+                    "sd": np.where(runs >= 2, np.nanstd(score, axis=2, ddof=1), np.nan),
+                    "best": np.nanmin(score, axis=2),
+                    "worst": np.nanmax(score, axis=2),
+                    "seconds": np.nanmean(np.where(present & ~self.failed, self.seconds, np.nan), axis=2)}
+
+
+def ranks(values):
+    """Competition ranks (1, 2, 2, 4) of *values*, lowest first; NaN last."""
+    order = sorted(range(len(values)), key=lambda i: (math.isnan(values[i]), values[i]))
+    out, previous = [0] * len(values), None
+    for place, i in enumerate(order, 1):
+        key = None if math.isnan(values[i]) else round(values[i], 6)
+        out[i] = out[order[place - 2]] if place > 1 and key is not None and key == previous else place
+        previous = key
+    return out
+
+
+def fmt(value, width, decimals):
+    """*value* right-aligned in *width* characters, or "-" if it is missing."""
+    value = float(value)
+    return "-".rjust(width) if math.isnan(value) else f"{value:{width}.{decimals}f}"
+
+
+def feature_lines(samples, kept):
+    """The kept features of a problem, each the mean over its samples, two per line."""
+    cells = []
+    for name in kept:
+        values = [float(s[name]) for s in samples if s.get(name) not in (None, "", "nan")]
+        cells.append(f"{name} = {statistics.fmean(values):.4g}" if values else f"{name} = missing")
+    width = max(len(c) for c in cells) + 3
+    return ["  " + cells[i].ljust(width) + (cells[i + 1] if i + 1 < len(cells) else "")
+            for i in range(0, len(cells), 2)]
+
+
+def results_lines(runs, table, k, run_label):
+    """The results of every candidate on problem *k*, best first."""
+    row = runs.rows[k]
+    d, index = int(row["dimension"]), int(row["index"])
+    n = table["runs"][:, k]
+    means = [float(x) for x in table["mean"][:, k]]
+    seeds = (run_seed(index, runs.runs[0]), run_seed(index, runs.runs[-1]))
+    lines = [f"results : {len(CANDIDATES)} candidates x {run_label} at {budget(d):,} evaluations "
+             f"(B - S = 1,950 x d); run seeds {seeds[0]:,} to {seeds[1]:,}"]
+    if n.min() < len(runs.runs):
+        lines.append(f"          so far: {int(n.min())} to {int(n.max())} of {len(runs.runs)} runs per candidate")
+    done = [m for m in means if not math.isnan(m)]
+    if done:
+        best = min(range(len(means)), key=lambda i: (math.isnan(means[i]), means[i]))
+        all_opt = int(sum(1 for i in range(len(CANDIDATES))
+                          if n[i] and table["worst"][i, k] <= math.log10(FLOOR) + 1e-9))
+        lines.append(f"          best: {CANDIDATES[best].id} ({means[best]:.3f}); median candidate: "
+                     f"{statistics.median(done):.3f}; candidates within 1e-8 of f_opt in every run: {all_opt}")
+    lines.append(f"  {'rank':>4}  {'candidate':{NAME_WIDTH}s} {'score':>7} {'sd':>6} {'best':>7} {'worst':>7} "
+                 f"{'runs':>4} {'fails':>5} {'s/run':>6}")
+    rank = ranks(means)
+    for i in sorted(range(len(CANDIDATES)), key=lambda i: (rank[i], i)):
+        shown = "-" if math.isnan(means[i]) else str(rank[i])
+        lines.append(f"  {shown:>4}  {CANDIDATES[i].id:{NAME_WIDTH}s} {fmt(means[i], 7, 3)} "
+                     f"{fmt(table['sd'][i, k], 6, 3)} {fmt(table['best'][i, k], 7, 3)} "
+                     f"{fmt(table['worst'][i, k], 7, 3)} {int(n[i]):>4} "
+                     f"{int(table['failures'][i, k]):>5} {fmt(table['seconds'][i, k], 6, 2)}")
+    return lines
+
+
+def how_it_did(runs, k, i, median):
+    """Algorithm *i*'s result on problem *k* in words, for the best lines."""
+    present, failed = runs.count[i, k, runs.runs] > 0, runs.failed[i, k, runs.runs]
+    done, fails = int(present.sum()), int(failed.sum())
+    f_opt = float(runs.rows[k]["f_opt"])
+    at_opt = int((present & ~failed & (runs.best_fitness[i, k, runs.runs] == f_opt)).sum())
+    of = f"{done} runs" + (" so far" if done < len(runs.runs) else "")
+    if at_opt == done:
+        words = f"f = f_opt in all {of}"
+    elif median == f_opt:
+        words = f"median f = f_opt, reached in {at_opt} of {of}"
+    else:
+        words = f"median f {median:.4e}"
+    return words + (f", {fails} failed" if fails else "")
+
+
+def run_f_lines(runs, table, k):
+    """Every run's f on problem *k*: one line per algorithm with the best f
+    each of its runs found, in order of their median f, lowest first, a tie
+    going to the lower mean f; then the best algorithm and the next one. A
+    failed run shows "failed" and counts as the worst f of any run on the
+    problem (rule 12); a run not done yet shows "-"."""
+    row = runs.rows[k]
+    present = runs.count[:, k, :] > 0
+    ok = present & ~runs.failed[:, k, :]
+    f = runs.best_fitness[:, k, :]
+    counted = np.where(present & runs.failed[:, k, :], f[ok].max() if ok.any() else np.nan, f)[:, runs.runs]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # algorithms with no run yet
+        medians, means = np.nanmedian(counted, axis=1), np.nanmean(counted, axis=1)
+    order = sorted(range(len(CANDIDATES)),
+                   key=lambda i: (1, 0.0, 0.0, i) if math.isnan(medians[i]) else (0, medians[i], means[i], i))
+    lines = [f"results : f, the best value each run found within {budget(row['dimension']):,} evaluations "
+             f"(B - S = 1,950 x d); lower is better"]
+    if ok.any():
+        i, r = np.unravel_index(int(np.nanargmin(np.where(ok, f, np.nan))), f.shape)
+        lines.append(f"          lowest f in any run: {f[i, r]:.4e} ({CANDIDATES[i].id}, run {r}); "
+                     f"f_opt = {float(row['f_opt']):.4e}")
+    lines.append("          algorithms in order of their median f over the runs, lowest first, a tie going to "
+                 "the lower mean f;")
+    lines.append("          failed = the run failed, and counts as the worst f of any run on this problem "
+                 "(rule 12); - = not run yet")
+    lines.append(f"  {'algorithm':{NAME_WIDTH}s}" + "".join(f"{'run ' + str(r):>11}" for r in runs.runs)
+                 + f"{'median f':>11} {'fails':>5} {'s/run':>6}")
+    for i in order:
+        cells = ["-".rjust(11) if not present[i, r] else "failed".rjust(11) if runs.failed[i, k, r]
+                 else f"{f[i, r]:11.4e}" for r in runs.runs]
+        median = "-" if math.isnan(medians[i]) else f"{medians[i]:.4e}"
+        lines.append(f"  {CANDIDATES[i].id:{NAME_WIDTH}s}" + "".join(cells)
+                     + f"{median:>11} {int(table['failures'][i, k]):>5} {fmt(table['seconds'][i, k], 6, 2)}")
+    ranked = [i for i in order if not math.isnan(medians[i])]
+    if ranked:
+        top = ranked[0]
+        tied = [i for i in ranked if (medians[i], means[i]) == (medians[top], means[top])]
+        words = how_it_did(runs, k, top, medians[top])
+        best = (f"best    : {CANDIDATES[top].id}, {words}" if len(tied) == 1 else
+                f"best    : {len(tied)} algorithms tie, each with {words}: "
+                + ", ".join(CANDIDATES[i].id for i in tied))
+        lines += textwrap.wrap(best, 120, subsequent_indent=" " * 10, break_long_words=False,
+                               break_on_hyphens=False)
+        if len(ranked) > len(tied):
+            nxt = ranked[len(tied)]
+            lines.append(f"next    : {CANDIDATES[nxt].id}, {how_it_did(runs, k, nxt, medians[nxt])}")
+    return lines
+
+
+def trial_problem_lines(runs, table):
+    """The trial report's body: each problem (its makeup, formula, optimum
+    and seeds), then every algorithm's f in every run; no features."""
+    lines = []
+    for k, row in enumerate(runs.rows):
+        index = int(row["index"])
+        describe_lines = [line for line in describe(row) if not line.startswith("seeds")]
+        seeds = f"seeds   : problem {int(row['seed']):,}; runs {run_seed(index, runs.runs[0]):,} to " \
+                f"{run_seed(index, runs.runs[-1]):,} (run r has seed {run_seed(index, 0):,} + r)"
+        lines += describe_lines + [seeds] + run_f_lines(runs, table, k) + [""]
+    return lines
+
+
+def problem_report(runs, table, features, kept, run_label):
+    """Problem after problem: the problem, its features, then the results."""
+    lines = []
+    for k, row in enumerate(runs.rows):
+        samples = features.get(row["index"], [])
+        lines += describe(row)
+        lines.append(f"features: the {len(kept)} kept features (rule 10), mean of {len(samples)} samples:")
+        lines += feature_lines(samples, kept)
+        failed = collections.Counter(part.split(":")[0] for s in samples if s["failure"]
+                                     for part in s["failure"].split("; "))
+        for group, count in failed.items():
+            lines.append(f"  ({group} failed on {count} of {len(samples)} samples; its features are missing there)")
+        lines += results_lines(runs, table, k, run_label) + [""]
+    return lines
+
+
+def integrity_lines(runs, name):
+    once, twice, missing = runs.summary()
+    total = len(CANDIDATES) * len(runs.rows) * len(runs.runs)
+    failures = runs.count.astype(bool) & runs.failed
+    lines = [f"{name}: {len(CANDIDATES)} candidates x {len(runs.rows):,} problems x {len(runs.runs)} runs "
+             f"= {total:,} runs expected",
+             f"  present once: {once:,}; more than once: {twice:,}; missing: {missing:,}"]
+    for kind, examples in runs.issues.items():
+        lines.append(f"  {kind}: {len(examples):,} (e.g. {'; '.join(examples[:EXAMPLES])})")
+    if runs.tail:
+        lines.append("  a half-written last line (the run command removes it when it starts again)")
+    per_candidate = failures.sum(axis=(1, 2))
+    lines.append(f"  failed runs (rule 12): {int(per_candidate.sum()):,}" +
+                 ("" if not per_candidate.any() else "; " + ", ".join(
+                     f"{CANDIDATES[i].id} {int(per_candidate[i])}" for i in np.flatnonzero(per_candidate))))
+    complete = missing == 0 and twice == 0 and not runs.issues
+    if twice or runs.issues:
+        verdict = "PROBLEMS FOUND; see above"
+    elif missing:
+        verdict = f"every run so far checks out; not complete yet ({missing:,} runs to go)"
+    else:
+        verdict = "complete, and every run checks out"
+    lines.append("  verdict: " + verdict)
+    return lines, complete
+
+
+def write_table(path, runs, table):
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["set", "index", "dimension", "family", "fold", "candidate", "runs", "failures",
+                         "mean_score", "sd_score", "best_score", "worst_score", "mean_seconds"])
+        for k, row in enumerate(runs.rows):
+            for i, cand in enumerate(CANDIDATES):
+                values = [table[key][i, k] for key in ("mean", "sd", "best", "worst")]
+                writer.writerow([row["set"], row["index"], row["dimension"], row["family"], row["fold"],
+                                 cand.id, int(table["runs"][i, k]), int(table["failures"][i, k])]
+                                + ["" if math.isnan(x) else round(float(x), 6) for x in values]
+                                + ["" if math.isnan(table["seconds"][i, k]) else round(float(table["seconds"][i, k]), 3)])
+
+
+def load_features():
+    by_index = collections.defaultdict(list)
+    for s in read_rows(os.path.join(P4_DIR, "features_train.csv")):
+        by_index[s["index"]].append(s)
+    with open(os.path.join(P4_DIR, "features_kept.json"), encoding="utf-8") as fh:
+        kept = json.load(fh)["kept"]
+    return by_index, kept
+
+
+def trial_estimate(runs, parts):
+    """Training time from the trial, for each part's number of workers: the
+    mean seconds per run of each candidate in each dimension, times the
+    training runs (480 problems per dimension x 30 runs), divided by how many
+    runs went on at once in that part (seconds of runs / wall seconds)."""
+    out = []
+    dims = np.array([int(row["dimension"]) for row in runs.rows])
+    for number, (part_runs, _) in enumerate(TRIAL_PARTS, 1):
+        sessions = [p for p in parts if int(p["part"]) == number]
+        if not sessions:
+            continue
+        wall = sum(float(p["wall_seconds"]) for p in sessions)
+        run_seconds = sum(float(p["run_seconds"]) for p in sessions)
+        written = sum(int(p["runs_written"]) for p in sessions)
+        workers = int(sessions[-1]["workers"])
+        seconds = runs.seconds[:, :, list(part_runs)]
+        cpu = 0.0
+        for d in (5, 10, 20):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)
+                mean = np.nanmean(seconds[:, dims == d, :].reshape(len(CANDIDATES), -1), axis=1)
+            mean = np.where(np.isnan(mean), np.nanmean(mean), mean)
+            cpu += float(mean.sum()) * 480 * RUNS
+        at_once = run_seconds / wall if wall else float("nan")
+        out.append({"part": number, "workers": workers, "runs": written, "wall": wall,
+                    "per_hour": written / wall * 3600 if wall else float("nan"), "at_once": at_once,
+                    "cpu_hours": cpu / 3600, "days": cpu / at_once / 86400 if at_once else float("nan")})
+    return out
+
+
+def report_trial(out_dir):
+    rows = trial_rows()
+    runs = Runs(os.path.join(out_dir, "trial_runs.csv"), rows, runs=range(10))
+    table = runs.table()
+    lines = ["Phase 5 trial (rules.md, rules 8 and 9): all 92 candidates on 6 training problems, runs 0 to 9,",
+             "runs 0 to 4 on 15 workers and runs 5 to 9 on 23. The training runs repeat these runs exactly.",
+             "f is the best fitness value a run found within its budget; f_opt is the problem's optimum",
+             "value, so f - f_opt is how far the run stayed from the optimum. Lower is better.",
+             "Below each problem's table: the best algorithm, the one with the lowest median f (a tie goes",
+             "to the lower mean f; algorithms equal in both share the place), then the next one.", ""]
+    lines += trial_problem_lines(runs, table)
+    checks, complete = integrity_lines(runs, "Checks of the trial runs")
+    lines += ["", "Checks"] + checks
+    parts_path = os.path.join(out_dir, "trial_parts.csv")
+    parts = read_rows(parts_path) if os.path.exists(parts_path) else []
+    speed = ["Speed, and the training time worked out from it (1,440 problems x 30 runs)"]
+    for e in trial_estimate(runs, parts):
+        speed.append(f"  part {e['part']}, {e['workers']} workers: {e['runs']:,} runs in {e['wall'] / 60:.1f} min, "
+                     f"{e['per_hour']:,.0f} runs per hour, {e['at_once']:.1f} runs going at once on average")
+        speed.append(f"    training: about {e['cpu_hours']:,.0f} hours of runs, so about {e['days']:.1f} days "
+                     f"with {e['workers']} workers")
+    if not parts:
+        speed.append("  no timing yet (trial_parts.csv is written when a part ends)")
+    lines += [""] + speed
+    path = os.path.join(out_dir, "trial_report.txt")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    print("\n".join(checks + [""] + speed))
+    print(f"written: {path}")
+
+
+def report_train(out_dir):
+    rows = read_rows(os.path.join(P4_DIR, "problems_train.csv"))
+    runs = Runs(os.path.join(out_dir, "runs_train.csv"), rows)
+    table = runs.table()
+    checks, complete = integrity_lines(runs, "Training runs (runs_train.csv)")
+    trial_path = os.path.join(out_dir, "trial_runs.csv")
+    if os.path.exists(trial_path):
+        trial = Runs(trial_path, trial_rows(), runs=range(10))
+        k_of = {row["index"]: k for k, row in enumerate(rows)}
+        pairs = same = 0
+        differ = []
+        for kt, row in enumerate(trial.rows):
+            k = k_of[row["index"]]
+            both = (trial.count[:, kt, :10] == 1) & (runs.count[:, k, :10] == 1)
+            for i, r in zip(*np.nonzero(both)):
+                pairs += 1
+                a = (trial.failed[i, kt, r], trial.error[i, kt, r], trial.evaluations[i, kt, r], trial.best_fitness[i, kt, r])
+                b = (runs.failed[i, k, r], runs.error[i, k, r], runs.evaluations[i, k, r], runs.best_fitness[i, k, r])
+                if all(x == y or (isinstance(x, float) and math.isnan(x) and math.isnan(y)) for x, y in zip(a, b)):
+                    same += 1
+                else:
+                    differ.append(f"{CANDIDATES[i].id}, run {r}, problem {row['index']}")
+        checks.append(f"  trial runs repeated in the training runs: {pairs:,} so far, identical: {same:,}"
+                      + (f"; DIFFERENT: {'; '.join(differ[:EXAMPLES])}" if differ else ""))
+    write_table(os.path.join(out_dir, "performance_train.csv"), runs, table)
+    with open(os.path.join(out_dir, "integrity_train.txt"), "w", encoding="utf-8") as fh:
+        fh.write("Phase 5: integrity of the training runs (rules.md, rules 4, 8, 9 and 12)\n"
+                 + "\n".join(checks) + "\n")
+    features, kept = load_features()
+    lines = ["Phase 5: the training problems and the results on them (rules.md, rules 8, 11 and 12)",
+             "Each problem: its makeup, formula, optimum and seeds; its 32 kept features (mean of its",
+             "10 samples, Phase 4); then every candidate's results over its runs, best first.",
+             "Scores: log10(f - f_opt), floored at 1e-8 (rule 11); lower is better, -8 is the optimum;",
+             "a failed run scores as the worst run on that problem that did not fail (rule 12).",
+             "score = mean over the runs; sd, best and worst = over the runs; s/run = seconds per run.",
+             ""] + checks + [""]
+    lines += problem_report(runs, table, features, kept, "30 runs")
+    with open(os.path.join(out_dir, "training_report.txt"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    print("\n".join(checks))
+    print("written: integrity_train.txt, performance_train.csv, training_report.txt")
+
+
+def report_test(out_dir):
+    check_path = os.path.join(out_dir, "power_check.json")
+    if not os.path.exists(check_path):
+        raise SystemExit("power_check.json is missing: no test runs are expected yet")
+    with open(check_path, encoding="utf-8") as fh:
+        per_family = json.load(fh)["per_family"]
+    lines = ["Phase 5: integrity of the test runs (rules.md, rules 4, 8, 9 and 12). The test results stay",
+             "unopened until Phase 10: counts and failures only, no score.", ""]
+    for problems, name, label in (("problems_test.csv", "runs_test.csv", f"MA-BBOB test, {per_family} per family"),
+                                  ("problems_test_bbob.csv", "runs_test_bbob.csv", "BBOB test, instance 2")):
+        rows = read_rows(os.path.join(P4_DIR, problems))
+        if problems == "problems_test.csv":
+            rows = [r for r in rows if int(r["replicate"]) < per_family]
+        runs = Runs(os.path.join(out_dir, name), rows)
+        checks, _ = integrity_lines(runs, f"{label} ({name})")
+        lines += checks + [""]
+        write_table(os.path.join(out_dir, name.replace("runs_", "performance_")), runs, runs.table())
+    with open(os.path.join(out_dir, "integrity_test.txt"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    print("\n".join(lines))
+    print("written: integrity_test.txt, performance_test.csv, performance_test_bbob.csv")
+
+
+def main(argv=None):
+    which = (argv or sys.argv[1:] or [""])[0]
+    if which not in ("trial", "train", "test"):
+        raise SystemExit("usage: phase5_report.py trial | train | test")
+    {"trial": report_trial, "train": report_train, "test": report_test}[which](OUT_DIR)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,11 @@
 # Scratch output of experiment_runner.py (phase results are tracked)
 results/experiment_runner/
 
+# Phase 5's raw runs and their logs: too big for git (Phase 5 plan, decision 3).
+# They stay on the owner's computer, with a backup copy elsewhere.
+results/phase5/runs_*.csv
+results/phase5/*.log
+
 # Python cache
 __pycache__/
 *.py[cod]
