@@ -5,6 +5,9 @@ results/experiment_runner/
 # They stay on the owner's computer, with a backup copy elsewhere.
 results/phase5/runs_*.csv
 results/phase5/*.log
+# Each training part's own reports, made on the computer that runs it; the
+# reports of the four parts together are tracked.
+results/phase5/*_part[1-4].*
 
 # Python cache
 __pycache__/

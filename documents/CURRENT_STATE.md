@@ -28,7 +28,7 @@ the phase was closed on 2026-12-07. Phase 4 was closed the same day: the
 training and the test problems are made, in separate files, with their
 features, and 32 of the 55 features are kept. Phase 5's runner, reports and
 trial are done: the trial's 5,520 runs all check out, and the training runs,
-about 14.5 days on 15 workers, come next. The work is a thesis with a
+split over four computers (about 3.5 days), come next. The work is a thesis with a
 paper drawn from it, to be finished in under 3 months.
 
 ## Done
@@ -64,6 +64,7 @@ paper drawn from it, to be finished in under 3 months.
 | 2026-12-07 | Phase 5 plan drafted and decided: rule 8, 30 runs on each training and each test problem; a trial first, whose results you check; the power check (rule 17) decided with you after the training runs; the raw runs kept on this computer, outside git, with your backup. About 10.7 days of training runs with 15 workers (8 to 9 with 23), then 3 to 5.7 days of test runs | [planning/phase5/phase5_plan.md](planning/phase5/phase5_plan.md), `rules.md` dated entry |
 | 2026-12-07 | Phase 5 code on the branch `phase5-performance`, for you to run: the runs (trial, training, test), able to carry on after any stop or power cut; the reports, including each training problem with its features and then its results; 14 tests and a hard-kill check. Nothing run in `results/phase5/` | [context/phase5_context.md](context/phase5_context.md) |
 | 2026-12-08 | Phase 5 trial, run by you: 92 candidates × 6 training problems × 10 runs, 5,520 runs, all present once, none failed; its report gives every run's f and names the best algorithm on each problem. A 30-minute test found that Windows ran the runs at half speed as background work, on the slow cores; the runner now asks for full speed, and the trial's run 0 run again with it comes out identical. Training about 14.5 days on 15 workers. 17 Phase 5 tests, 159 in all, pass | [context/phase5_context.md](context/phase5_context.md), `results/phase5/` |
+| 2026-12-08 | At your request, the training runs split over four computers by problem, with the problems, the 30 runs and the seeds as planned: `train --part K`, part 1 on this computer. A `check` command shows that a computer gives the trial's results exactly (on this one: all 184 runs identical, a part about 3.2 days); every job uses all logical processors but one at full speed and warns if its runs slow down; the report puts the four parts together. About 3.5 days of training. 24 Phase 5 tests, 166 in all, pass | [context/phase5_context.md §4](context/phase5_context.md#4-how-to-run-phase-5) |
 
 ## Waiting on you
 
@@ -81,9 +82,12 @@ dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
 
 1. Phase 5, performance dataset
    ([planning/phase5/phase5_plan.md](planning/phase5/phase5_plan.md)): you
-   start the training runs ([context/phase5_context.md §4](context/phase5_context.md#4-how-to-run-phase-5)),
-   about 14.5 days on 15 workers. When they end, the power check (rule 17) is
-   decided together, and then you run the test runs.
+   copy the project to three more computers, run `check` on each, and start
+   the four training parts, part 1 on this computer
+   ([context/phase5_context.md §4](context/phase5_context.md#4-how-to-run-phase-5)),
+   about 3.5 days. When they end, the four part files come together on this
+   computer, the power check (rule 17) is decided together, and then you run
+   the test runs.
 2. Before Phase 7 trains anything: how a missing feature is treated (problem
    163's level-set features).
 

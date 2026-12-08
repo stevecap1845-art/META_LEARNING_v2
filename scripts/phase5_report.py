@@ -3,18 +3,22 @@
 
     .venv\\Scripts\\python.exe scripts\\phase5_report.py trial
     .venv\\Scripts\\python.exe scripts\\phase5_report.py train
+    .venv\\Scripts\\python.exe scripts\\phase5_report.py train --part 2
     .venv\\Scripts\\python.exe scripts\\phase5_report.py test
 
 trial: trial_report.txt: each of the 6 trial problems, then every
 algorithm's f (the best fitness value the run found) in every run, and the
 best algorithm; then the checks, the speed with 15 and with 23 workers, and
 the training time worked out from them.
-train: integrity_train.txt (every run present once, budgets, seeds,
-failures, and the trial's runs repeated identically), performance_train.csv
-(each candidate's score on each problem) and training_report.txt: each
-training problem with its features, then the results of every candidate on
-it, problem after problem. It may be run while the training runs go, to see
-the results so far.
+train: the training runs of the four parts, runs_train_part1.csv to
+runs_train_part4.csv, the ones found in results/phase5: integrity_train.txt
+(every run present once and in its part's file, budgets, seeds, failures,
+and the trial's runs repeated identically), performance_train.csv (each
+candidate's score on each problem) and training_report.txt: each training
+problem with its features, then the results of every candidate on it,
+problem after problem. With --part, the same for one part, in files ending
+in _partK, as on the computer that runs that part. It may be run while the
+training runs go, to see the results so far.
 test: integrity_test.txt and the score tables performance_test.csv and
 performance_test_bbob.csv. The test results stay unopened until Phase 10,
 so this report shows counts and failures only, never a score.
@@ -24,6 +28,7 @@ score on a problem is the mean of its runs) and rule 12 (a failed run scores
 as the worst run that did not fail on that problem).
 """
 
+import argparse
 import collections
 import csv
 import json
@@ -42,7 +47,8 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from aad.candidates import CANDIDATES  # noqa: E402
 from aad.seeds import run_seed  # noqa: E402
 from phase4_problem_report import describe  # noqa: E402
-from phase5_runs import FIELDS, OUT_DIR, P4_DIR, RUNS, TRIAL_PARTS, budget, read_rows, trial_rows  # noqa: E402
+from phase5_runs import (FIELDS, OUT_DIR, P4_DIR, PARTS, RUNS, TRIAL_PARTS, budget, part_of,  # noqa: E402
+                         read_rows, train_path, trial_rows)
 
 FLOOR = 1e-8
 EXAMPLES = 10   # examples shown per kind of integrity problem
@@ -50,10 +56,12 @@ NAME_WIDTH = max(len(c.id) for c in CANDIDATES)
 
 
 class Runs:
-    """One run file read into arrays over (candidate, problem, run), with
-    every row checked against rules 4 and 9 on the way."""
+    """Run files read into arrays over (candidate, problem, run), with every
+    row checked against rules 4 and 9 on the way. *path* is one file or a
+    list of files; *allowed*, if given, maps each file to the problem indices
+    that belong in it (a training part's problems)."""
 
-    def __init__(self, path, rows, runs=range(RUNS), budget_of=budget):
+    def __init__(self, path, rows, runs=range(RUNS), budget_of=budget, allowed=None):
         self.path, self.rows, self.runs = path, rows, list(runs)
         shape = (len(CANDIDATES), len(rows), RUNS)
         self.count = np.zeros(shape, np.int16)
@@ -63,8 +71,13 @@ class Runs:
         self.evaluations = np.full(shape, -1, np.int64)
         self.seconds = np.full(shape, np.nan)
         self.issues = collections.defaultdict(list)  # kind -> examples
-        self.tail = False                            # a half-written last line
-        position = {row["index"]: k for k, row in enumerate(rows)}
+        self.tail = []                               # files whose last line is half written
+        self.position = {row["index"]: k for k, row in enumerate(rows)}
+        for one in [path] if isinstance(path, str) else path:
+            self._read(one, budget_of, None if allowed is None else allowed[one])
+
+    def _read(self, path, budget_of, allowed):
+        rows, position = self.rows, self.position
         cand = {c.id: i for i, c in enumerate(CANDIDATES)}
         col = {name: i for i, name in enumerate(FIELDS)}
         if not os.path.exists(path):
@@ -80,9 +93,12 @@ class Runs:
                 if len(v) != len(FIELDS):
                     bad_lines.append(line)
                     continue
+                if allowed is not None and v[col["index"]] not in allowed:
+                    self.issues["a run in another part's file"].append(f"{os.path.basename(path)}, line {line}")
+                    continue
                 k, c = position.get(v[col["index"]]), cand.get(v[col["candidate"]])
                 if k is None or c is None:
-                    self.issues["unknown problem or candidate"].append(f"line {line}")
+                    self.issues["unknown problem or candidate"].append(f"{os.path.basename(path)}, line {line}")
                     continue
                 r, d = int(v[col["run"]]), int(rows[k]["dimension"])
                 where = f"{v[col['candidate']]}, run {r}, problem {v[col['index']]}"
@@ -104,10 +120,10 @@ class Runs:
                     self.issues["did not use exactly its budget"].append(
                         f"{where}: {self.evaluations[c, k, r]} of {budget_of(d)}")
         if bad_lines and bad_lines[-1] == last:
-            self.tail = True
+            self.tail.append(os.path.basename(path))
             bad_lines = bad_lines[:-1]
         for line in bad_lines:
-            self.issues["a line with the wrong number of values"].append(f"line {line}")
+            self.issues["a line with the wrong number of values"].append(f"{os.path.basename(path)}, line {line}")
 
     @property
     def expected(self):
@@ -314,7 +330,8 @@ def integrity_lines(runs, name):
     for kind, examples in runs.issues.items():
         lines.append(f"  {kind}: {len(examples):,} (e.g. {'; '.join(examples[:EXAMPLES])})")
     if runs.tail:
-        lines.append("  a half-written last line (the run command removes it when it starts again)")
+        lines.append(f"  a half-written last line in {', '.join(runs.tail)} (the run command removes it "
+                     "when it starts again)")
     per_candidate = failures.sum(axis=(1, 2))
     lines.append(f"  failed runs (rule 12): {int(per_candidate.sum()):,}" +
                  ("" if not per_candidate.any() else "; " + ", ".join(
@@ -414,15 +431,29 @@ def report_trial(out_dir):
     print(f"written: {path}")
 
 
-def report_train(out_dir):
-    rows = read_rows(os.path.join(P4_DIR, "problems_train.csv"))
-    runs = Runs(os.path.join(out_dir, "runs_train.csv"), rows)
+def report_train(out_dir, part=None):
+    """The training runs: the four parts' files together (those found so far),
+    or one part only, as on the computer that runs it."""
+    parts = [part] if part else list(range(1, PARTS + 1))
+    rows = [r for r in read_rows(os.path.join(P4_DIR, "problems_train.csv")) if part_of(r) in parts]
+    files = {train_path(out_dir, p): {r["index"] for r in rows if part_of(r) == p} for p in parts}
+    runs = Runs(list(files), rows, allowed=files)
     table = runs.table()
-    checks, complete = integrity_lines(runs, "Training runs (runs_train.csv)")
+    checks, complete = integrity_lines(runs, f"Training runs, part {part} of {PARTS}" if part
+                                       else f"Training runs, all {PARTS} parts")
+    expected = runs.expected
+    per_part = []
+    for p, (path, indices) in zip(parts, files.items()):
+        ks = sorted(runs.position[i] for i in indices)
+        once = int(((runs.count[:, ks, :] == 1) & expected[:, ks, :]).sum())
+        per_part.append(f"  part {p}, {os.path.basename(path)}"
+                        f"{'' if os.path.exists(path) else ' (not here yet)'}: {once:,} of "
+                        f"{len(CANDIDATES) * len(ks) * len(runs.runs):,} runs")
+    checks[2:2] = per_part
     trial_path = os.path.join(out_dir, "trial_runs.csv")
-    if os.path.exists(trial_path):
+    k_of = {row["index"]: k for k, row in enumerate(rows)}
+    if os.path.exists(trial_path) and all(row["index"] in k_of for row in trial_rows()):
         trial = Runs(trial_path, trial_rows(), runs=range(10))
-        k_of = {row["index"]: k for k, row in enumerate(rows)}
         pairs = same = 0
         differ = []
         for kt, row in enumerate(trial.rows):
@@ -438,12 +469,14 @@ def report_train(out_dir):
                     differ.append(f"{CANDIDATES[i].id}, run {r}, problem {row['index']}")
         checks.append(f"  trial runs repeated in the training runs: {pairs:,} so far, identical: {same:,}"
                       + (f"; DIFFERENT: {'; '.join(differ[:EXAMPLES])}" if differ else ""))
-    write_table(os.path.join(out_dir, "performance_train.csv"), runs, table)
-    with open(os.path.join(out_dir, "integrity_train.txt"), "w", encoding="utf-8") as fh:
+    suffix = f"_part{part}" if part else ""
+    write_table(os.path.join(out_dir, f"performance_train{suffix}.csv"), runs, table)
+    with open(os.path.join(out_dir, f"integrity_train{suffix}.txt"), "w", encoding="utf-8") as fh:
         fh.write("Phase 5: integrity of the training runs (rules.md, rules 4, 8, 9 and 12)\n"
                  + "\n".join(checks) + "\n")
     features, kept = load_features()
-    lines = ["Phase 5: the training problems and the results on them (rules.md, rules 8, 11 and 12)",
+    lines = ["Phase 5: the training problems and the results on them (rules.md, rules 8, 11 and 12)"
+             + (f"; part {part} of {PARTS}" if part else ""),
              "Each problem: its makeup, formula, optimum and seeds; its 32 kept features (mean of its",
              "10 samples, Phase 4); then every candidate's results over its runs, best first.",
              "Scores: log10(f - f_opt), floored at 1e-8 (rule 11); lower is better, -8 is the optimum;",
@@ -451,10 +484,10 @@ def report_train(out_dir):
              "score = mean over the runs; sd, best and worst = over the runs; s/run = seconds per run.",
              ""] + checks + [""]
     lines += problem_report(runs, table, features, kept, "30 runs")
-    with open(os.path.join(out_dir, "training_report.txt"), "w", encoding="utf-8") as fh:
+    with open(os.path.join(out_dir, f"training_report{suffix}.txt"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
     print("\n".join(checks))
-    print("written: integrity_train.txt, performance_train.csv, training_report.txt")
+    print(f"written: integrity_train{suffix}.txt, performance_train{suffix}.csv, training_report{suffix}.txt")
 
 
 def report_test(out_dir):
@@ -481,10 +514,17 @@ def report_test(out_dir):
 
 
 def main(argv=None):
-    which = (argv or sys.argv[1:] or [""])[0]
-    if which not in ("trial", "train", "test"):
-        raise SystemExit("usage: phase5_report.py trial | train | test")
-    {"trial": report_trial, "train": report_train, "test": report_test}[which](OUT_DIR)
+    parser = argparse.ArgumentParser(description="Phase 5 reports: trial, train or test")
+    parser.add_argument("which", choices=("trial", "train", "test"))
+    parser.add_argument("--part", type=int, choices=range(1, PARTS + 1),
+                        help="train only: report this part alone, as on the computer that runs it")
+    args = parser.parse_args(argv)
+    if args.part and args.which != "train":
+        parser.error("--part goes with train only")
+    if args.which == "train":
+        report_train(OUT_DIR, args.part)
+    else:
+        {"trial": report_trial, "test": report_test}[args.which](OUT_DIR)
 
 
 if __name__ == "__main__":

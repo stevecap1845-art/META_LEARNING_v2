@@ -9,6 +9,7 @@ budget 60) and go to a scratch folder, never to results/phase5.
 Run with:  python -m pytest tests/ -v
 """
 
+import collections
 import csv
 import os
 import shutil
@@ -109,6 +110,22 @@ class TestLayout:
         assert [(r["dimension"], r["family"], r["replicate"]) for r in rows] == \
             [(str(d), str(f), "0") for d, f in phase5_runs.TRIAL_PROBLEMS]
 
+    def test_four_parts(self):
+        assert phase5_runs.PARTS == 4
+        parts = [[r for r in TRAIN if phase5_runs.part_of(r) == p] for p in range(1, 5)]
+        assert sorted(r["index"] for part in parts for r in part) == sorted(r["index"] for r in TRAIN)
+        for part in parts:  # 360 problems: 5 of the 20 of every family in every dimension
+            counts = collections.Counter((r["dimension"], r["family"]) for r in part)
+            assert len(part) == 360 and len(counts) == 72 and set(counts.values()) == {5}
+        assert {r["index"] for r in phase5_runs.trial_rows()} <= {r["index"] for r in parts[0]}
+        assert phase5_runs.Layout(parts[1], range(phase5_runs.RUNS)).left() == 92 * 360 * 30
+        assert phase5_runs.train_path("out", 3) == os.path.join("out", "runs_train_part3.csv")
+
+    def test_train_needs_its_part(self):
+        for argv in (["train"], ["train", "--part", "5"], ["check", "--part", "1"]):
+            with pytest.raises(SystemExit):
+                phase5_runs.main(argv)
+
 
 class TestRepairTail:
     def test_half_written_line_and_zero_bytes(self, tmp_path):
@@ -193,6 +210,38 @@ class TestRuns:
         with ProcessPoolExecutor(2, initializer=phase5_runs._init_worker, initargs=([],)) as pool:
             assert {pool.submit(_throttling_state).result() for _ in range(4)} == {(1, 0)}
 
+    def test_speed_watch(self):
+        watch = phase5_runs.SpeedWatch()
+        row = {"candidate": CANDIDATES[0].id, "dimension": "5", "failure": ""}
+        for _ in range(3 + 40):
+            watch.add(dict(row, seconds=2.0))
+        assert watch.slowdown() == 1.0
+        for _ in range(40):
+            watch.add(dict(row, seconds=3.0))
+        watch.add(dict(row, seconds="", failure=phase5_runs.CRASH))  # a failed run counts for nothing
+        assert watch.slowdown() == 1.5
+        assert watch.slowdown() is None  # nothing new since
+
+    def test_a_slowdown_is_reported(self, tmp_path):
+        messages = []
+        sink = phase5_runs.Sink(str(tmp_path / "runs.csv"), _layout(TRAIN[:1], range(1)), "tiny", messages.append)
+        for seconds in [1.0] * 3 + [2.0] * 40:
+            sink.speed.add({"candidate": CANDIDATES[0].id, "dimension": "5", "failure": "", "seconds": seconds})
+        sink.report()
+        sink.close()
+        assert "runs take 2.00 times as long as at the start of this session" in messages[0]
+        assert "WARNING" in messages[1]
+
+    def test_check_finds_any_difference(self, tiny_runs):
+        _, path = tiny_runs
+        rows = _read(path)
+        assert phase5_runs.different_runs(rows, rows) == []
+        changed = [dict(r) for r in rows]
+        changed[2]["best_fitness"] = "1.0"
+        changed[5]["seconds"] = "99"  # the time does not count
+        assert len(phase5_runs.different_runs(rows, changed)) == 1
+        assert len(phase5_runs.different_runs(rows, rows[:-1])) == 1  # a run missing
+
     def test_test_runs_need_the_power_check(self, tmp_path):
         with pytest.raises(SystemExit, match="power_check.json"):
             phase5_runs.run_test(str(tmp_path), 2, print)
@@ -269,6 +318,38 @@ class TestReport:
         median_b = np.median([float(r["best_fitness"]) for r in rows if r["index"] == "73" and r["candidate"] == b])
         assert f"best    : {b}, median f {median_b:.4e}" in second
         assert f"next    : {a}, median f " in second and second.rstrip().endswith(", 3 failed")  # rule 12
+
+    def test_part_files_read_together(self, tiny_runs, tmp_path):
+        _, path = tiny_runs
+        rows = _read(path)
+        part = {r["index"]: phase5_runs.part_of(r) for r in TRAIN[:2]}
+        assert part == {"72": 1, "73": 2}
+        files = {phase5_runs.train_path(str(tmp_path), p): {i for i, q in part.items() if q == p} for p in (1, 2)}
+        for p, file in enumerate(files, 1):
+            with open(file, "w", newline="", encoding="utf-8") as fh:
+                writer = csv.DictWriter(fh, fieldnames=phase5_runs.FIELDS)
+                writer.writeheader()
+                writer.writerows(r for r in rows if part[r["index"]] == p)
+                if p == 1:  # problem 73 belongs to part 2: one of its runs in part 1's file is flagged
+                    writer.writerow(next(r for r in rows if r["index"] == "73"))
+        runs = phase5_report.Runs(list(files), TRAIN[:2], runs=range(3), budget_of=small_budget, allowed=files)
+        assert runs.summary()[:2] == (12, 0)
+        assert list(runs.issues) == ["a run in another part's file"] and len(runs.issues["a run in another part's file"]) == 1
+
+    def test_train_report_of_one_part(self, tiny_runs, tmp_path, monkeypatch):
+        real = phase5_report.Runs
+        monkeypatch.setattr(phase5_report, "Runs", lambda path, rows, runs=range(3), budget_of=small_budget,
+                            allowed=None: real(path, rows, runs, budget_of, allowed))
+        _, path = tiny_runs
+        shutil.copy(path, phase5_runs.train_path(str(tmp_path), 2))  # problem 72 (part 1) and 73 (part 2)
+        phase5_report.report_train(str(tmp_path), part=2)
+        text = (tmp_path / "integrity_train_part2.txt").read_text(encoding="utf-8")
+        assert "Training runs, part 2 of 4" in text
+        assert f"part 2, runs_train_part2.csv: 6 of {92 * 360 * 3:,} runs" in text
+        assert "a run in another part's file: 6" in text  # problem 72's runs
+        report = (tmp_path / "training_report_part2.txt").read_text(encoding="utf-8")
+        assert "===== Problem 73:" in report and "===== Problem 72:" not in report
+        assert (tmp_path / "performance_train_part2.csv").exists()
 
     def test_integrity_counts(self, tiny_runs):
         _, path = tiny_runs

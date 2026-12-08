@@ -3,15 +3,24 @@ dated entries of 2026-12-07). Every candidate is run on every problem, 30
 runs each, at the budget B - S = 1,950 x d. From the repository root:
 
     .venv\\Scripts\\python.exe scripts\\phase5_runs.py trial
-    .venv\\Scripts\\python.exe scripts\\phase5_runs.py train --workers 15
-    .venv\\Scripts\\python.exe scripts\\phase5_runs.py test --workers 15
+    .venv\\Scripts\\python.exe scripts\\phase5_runs.py check
+    .venv\\Scripts\\python.exe scripts\\phase5_runs.py train --part 1
+    .venv\\Scripts\\python.exe scripts\\phase5_runs.py test
 
 trial: all 92 candidates on 6 training problems, runs 0 to 4 on 15 workers,
 then runs 5 to 9 on 23, written to results/phase5/trial_runs.csv; each part's
 time goes to trial_parts.csv, from which the report estimates the training
 time. About 20 minutes.
-train: all candidates x the 1,440 training problems x 30 runs, written to
-results/phase5/runs_train.csv (about 4 million rows, 1.8 GB).
+check: whether this computer gives the trial's results exactly (run 0 of
+every candidate on trial problems 252 and 1212, every value but the time),
+and how long a training part would take on it. Run it on each computer
+before its part.
+train --part K: the training runs are split over four computers (the
+owner's decision of 2026-12-08). Part K is every fourth training problem
+(positions K - 1, K + 3, ...): 360 problems, 120 in each dimension and 5 of
+each family's 20, with all candidates and 30 runs each, written to
+results/phase5/runs_train_partK.csv (about a million rows, 460 MB). Part 1
+holds the trial's problems: run it on the computer that ran the trial.
 test: needs results/phase5/power_check.json, written once the power check is
 decided; the MA-BBOB test problems it sets, then the 72 BBOB test problems,
 30 runs each, written to runs_test.csv and runs_test_bbob.csv. They stay
@@ -25,19 +34,25 @@ run 1, and so on, so a job stopped early leaves whole rounds behind. A run
 that makes its worker process die is run again alone, and if it kills that
 worker too it is recorded as a failure (rule 12). While the job runs, the
 computer is kept from going to sleep, and every process asks Windows to run
-it at full speed even when its window is not in front; progress goes to the
-screen and to a .log file next to the runs.
+it at full speed even when its window is not in front; check, train and test
+use all the computer's logical processors but one unless --workers says
+otherwise. Progress goes to the screen and to a .log file next to the runs,
+with a warning if the runs slow down.
 """
 
 import argparse
+import collections
 import contextlib
 import csv
 import json
+import math
 import multiprocessing
 import multiprocessing.connection
 import os
 import signal
+import statistics
 import sys
+import tempfile
 import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
@@ -55,7 +70,9 @@ from aad.seeds import run_seed  # noqa: E402
 P4_DIR = os.path.join(ROOT, "results", "phase4")
 OUT_DIR = os.path.join(ROOT, "results", "phase5")
 RUNS = 30                  # rule 8, for training and test problems alike
-WORKERS = 15
+PARTS = 4                 # the training runs' parts, one per computer (the owner's decision of 2026-12-08)
+CHECK_PROBLEMS = ("252", "1212")  # trial problems (d = 5 and 20) whose run 0 the check repeats
+SLOW_WARNING = 1.3         # warn when runs take this many times as long as at a session's start
 QUEUED_PER_WORKER = 4      # runs handed out ahead, so no worker waits for work
 RENEW_EVERY = 50_000       # fresh worker processes after this many runs, against slow memory growth
 FSYNC_SECONDS = 60         # how often the run file is forced onto the disk
@@ -80,6 +97,17 @@ def budget(dimension) -> int:
 def read_rows(path):
     with open(path, encoding="utf-8") as fh:
         return list(csv.DictReader(fh))
+
+
+def part_of(row) -> int:
+    """The training part (1 to 4) of a training problem: every fourth problem
+    in the file's order, so each part has 120 problems in each dimension and
+    5 of each family's 20."""
+    return int(row["position"]) % PARTS + 1
+
+
+def train_path(out_dir, part):
+    return os.path.join(out_dir, f"runs_train_part{part}.csv")
 
 
 # ---------------------------------------------------------------- workers
@@ -263,6 +291,30 @@ class Layout:
         return float((self._missing() * per_run).sum())
 
 
+class SpeedWatch:
+    """Whether the runs slow down: each run's time against the first three
+    runs of the same candidate in the same dimension in this session."""
+
+    def __init__(self):
+        self.first = collections.defaultdict(list)
+        self.ratios = []
+
+    def add(self, row):
+        if row.get("failure") or not row.get("seconds"):
+            return
+        first = self.first[row["candidate"], str(row["dimension"])]
+        if len(first) < 3:
+            first.append(float(row["seconds"]))
+        else:
+            self.ratios.append(float(row["seconds"]) / statistics.median(first))
+
+    def slowdown(self):
+        """The median of those ratios since the last call (1 = as fast as at
+        the start), or None if fewer than 30 runs came in."""
+        ratios, self.ratios = self.ratios, []
+        return statistics.median(ratios) if len(ratios) >= 30 else None
+
+
 class Sink:
     """Checks each finished run, appends it to the run file, forces the file
     onto the disk every minute, and prints progress."""
@@ -276,6 +328,7 @@ class Sink:
         self.written, self.cpu = 0, 0.0
         self.start = self.last_sync = self.last_report = time.time()
         self.total = layout.left()
+        self.speed = SpeedWatch()
 
     def __call__(self, row):
         self.layout.mark({k: "" if v is None else str(v) for k, v in row.items()})
@@ -283,6 +336,7 @@ class Sink:
         self.fh.flush()
         self.written += 1
         self.cpu += float(row.get("seconds") or 0)
+        self.speed.add(row)
         now = time.time()
         if now - self.last_sync >= FSYNC_SECONDS:
             os.fsync(self.fh.fileno())
@@ -299,7 +353,15 @@ class Sink:
         cpu_left = self.layout.cpu_left()
         if self.cpu > 0 and wall > 60 and cpu_left is not None:
             line += f"; about {cpu_left / (self.cpu / wall) / 3600:.1f} h left"
+        slow = self.speed.slowdown()
+        if slow is not None:
+            line += f"; runs take {slow:.2f} times as long as at the start of this session"
         self.log(line)
+        if slow is not None and slow >= SLOW_WARNING:
+            self.log(f"{self.label}: WARNING: the runs have slowed to {1 / slow:.0%} of their speed at the start "
+                     "of this session. Check that no other program keeps the computer busy, that it is not too "
+                     "hot (air vents free) and that Task Manager does not show python in efficiency mode; "
+                     "Ctrl+C and the same command again start a fresh session")
 
     def close(self):
         self.fh.flush()
@@ -431,6 +493,44 @@ def run_trial(out_dir, log, candidates=None):
                                  round(wall, 1), round(cpu, 1)])
 
 
+def different_runs(expected, got):
+    """The runs of *expected* (rows of a run file) missing from *got* or
+    different there in any value but the time."""
+    found = {(r["candidate"], r["index"], r["run"]): r for r in got}
+    out = []
+    for r in expected:
+        other = found.get((r["candidate"], r["index"], r["run"]))
+        if other is None or any(r[k] != other[k] for k in FIELDS if k != "seconds"):
+            out.append(f"{r['candidate']}, run {r['run']}, problem {r['index']}")
+    return out
+
+
+def run_check(out_dir, workers, log):
+    """Whether this computer gives the trial's results exactly, and how long
+    a training part would take on it."""
+    trial_path = os.path.join(out_dir, "trial_runs.csv")
+    if not os.path.exists(trial_path):
+        raise SystemExit("results/phase5/trial_runs.csv is missing: copy the whole project folder")
+    expected = [r for r in read_rows(trial_path) if r["index"] in CHECK_PROBLEMS and r["run"] == "0"]
+    rows = [r for r in trial_rows() if r["index"] in CHECK_PROBLEMS]
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "check_runs.csv")
+        execute(Layout(rows, range(1)), path, workers, "check", log=log)
+        got = read_rows(path)
+    differ = different_runs(expected, got)
+    if differ:
+        log(f"check: {len(differ)} of {len(expected)} runs DIFFER from the trial's on this computer "
+            f"(e.g. {'; '.join(differ[:5])}): do not run a training part here")
+    else:
+        log(f"check: all {len(expected)} runs are identical to the trial's on this computer")
+    seconds = {(r["candidate"], r["dimension"]): float(r["seconds"]) for r in got if not r["failure"]}
+    per_problem = sum(seconds[c.id, "5"] + math.sqrt(seconds[c.id, "5"] * seconds[c.id, "20"]) + seconds[c.id, "20"]
+                      for c in CANDIDATES if (c.id, "5") in seconds and (c.id, "20") in seconds)
+    log(f"check: at this speed a training part (360 problems x {len(CANDIDATES)} candidates "
+        f"x {RUNS} runs) takes about {per_problem * 120 * RUNS / workers / 86400:.1f} days on {workers} workers "
+        "(d = 10 estimated from d = 5 and 20)")
+
+
 def run_test(out_dir, workers, log):
     check_path = os.path.join(out_dir, "power_check.json")
     if not os.path.exists(check_path):
@@ -489,17 +589,61 @@ def no_quick_edit():
         kernel.SetConsoleMode(handle, mode.value)
 
 
+def machine():
+    """This computer and its set-up, for the log, so that each part's log says
+    where it ran; and advice if its power plan holds the processor back."""
+    import platform
+    from importlib.metadata import version
+    text, advice = f"computer {platform.node()}: {os.cpu_count()} logical processors", None
+    if os.name == "nt":
+        import ctypes
+        import subprocess
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
+            text += f", {winreg.QueryValueEx(key, 'ProcessorNameString')[0].strip()}"
+
+        class Memory(ctypes.Structure):  # MEMORYSTATUSEX
+            _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [
+                (name, ctypes.c_ulonglong) for name in ("total", "free", "page_total", "page_free",
+                                                        "virtual_total", "virtual_free", "extended_free")]
+
+        memory = Memory(ctypes.sizeof(Memory))
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(memory)):
+            text += f", {memory.total / 2 ** 30:.1f} GB of memory"
+        try:
+            scheme = subprocess.run(["powercfg", "/getactivescheme"], capture_output=True, text=True,
+                                    timeout=30).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            scheme = ""
+        text += f"; power plan: {scheme.split('(')[-1].rstrip(')') if '(' in scheme else 'unknown'}"
+        # Windows' own Balanced and Power saver plans
+        if any(guid in scheme.lower() for guid in ("381b4222-f694-41f0-9685-ff5bb260df2e",
+                                                    "a1841308-3541-4fab-bc81-f71556f20b4a")):
+            advice = "for the most speed, set the power plan to High performance (Control Panel, Power Options)"
+    text += f"; Python {platform.python_version()}, " + ", ".join(
+        f"{name} {version(name)}" for name in ("numpy", "ioh", "mealpy", "cma"))
+    return text, advice
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Phase 5 runs: trial, train or test")
-    parser.add_argument("which", choices=("trial", "train", "test"))
-    parser.add_argument("--workers", type=int, default=WORKERS, help="worker processes (train and test)")
+    parser = argparse.ArgumentParser(description="Phase 5 runs: trial, check, train or test")
+    parser.add_argument("which", choices=("trial", "check", "train", "test"))
+    parser.add_argument("--part", type=int, choices=range(1, PARTS + 1),
+                        help="train: the part this computer runs, 1 to 4")
+    parser.add_argument("--workers", type=int,
+                        help="worker processes for check, train and test; all logical processors but one if not given")
     args = parser.parse_args(argv)
+    if args.which == "train" and args.part is None:
+        parser.error("train needs --part 1, 2, 3 or 4: the part this computer runs")
+    if args.part is not None and args.which != "train":
+        parser.error("--part goes with train only")
     most = max(1, (os.cpu_count() or 2) - 1)
-    if not 1 <= args.workers <= most:
+    workers = most if args.workers is None else args.workers
+    if not 1 <= workers <= most:
         raise SystemExit(f"--workers must be from 1 to {most} on this computer")
     os.makedirs(OUT_DIR, exist_ok=True)
-    log_path = os.path.join(OUT_DIR, {"trial": "trial_runs", "train": "runs_train",
-                                      "test": "runs_test"}[args.which] + ".log")
+    log_path = os.path.join(OUT_DIR, {"trial": "trial_runs", "check": "check", "test": "runs_test",
+                                      "train": f"runs_train_part{args.part}"}[args.which] + ".log")
 
     def log(line):
         stamped = f"{time.strftime('%Y-%m-%d %H:%M:%S')}  {line}"
@@ -508,20 +652,26 @@ def main(argv=None):
             fh.write(stamped + "\n")
 
     with keep_awake(), no_quick_edit():
+        about, advice = machine()
+        log(about + ("" if args.which == "trial" else f"; {workers} workers"))
+        if advice:
+            log(advice)
         if not full_speed():
             log("Windows did not take the request to run at full speed: the runs may take twice as long "
                 "while this window is not in front")
         try:
             if args.which == "trial":
-                if args.workers != WORKERS:
+                if args.workers is not None:
                     log("the trial always uses 15 and then 23 workers; --workers is not used")
                 run_trial(OUT_DIR, log)
+            elif args.which == "check":
+                run_check(OUT_DIR, workers, log)
             elif args.which == "train":
-                rows = read_rows(os.path.join(P4_DIR, "problems_train.csv"))
-                execute(Layout(rows, range(RUNS)), os.path.join(OUT_DIR, "runs_train.csv"),
-                        args.workers, "training", log=log)
+                rows = [r for r in read_rows(os.path.join(P4_DIR, "problems_train.csv")) if part_of(r) == args.part]
+                execute(Layout(rows, range(RUNS)), train_path(OUT_DIR, args.part), workers,
+                        f"training part {args.part} of {PARTS}", log=log)
             else:
-                run_test(OUT_DIR, args.workers, log)
+                run_test(OUT_DIR, workers, log)
         except KeyboardInterrupt:
             log("stopped by Ctrl+C; every run written so far is kept. Run the same command to go on.")
 

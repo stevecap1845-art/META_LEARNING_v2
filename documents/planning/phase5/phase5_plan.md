@@ -31,6 +31,7 @@ At the end of Phase 5:
 | 2 | Rule 17: how the power check works | Asked after the training runs, before any test run, as `rules.md`'s dated entry of 2026-12-07 already says. The runs therefore stop after the training set, and the test runs start once you have decided | `rules.md`, existing entry |
 | 3 | Where the raw runs are kept | On this computer, outside git, and you copy them to a second place, such as an external drive or a cloud folder, after each stage. Git holds the score tables, which every later phase works from | this plan; a `.gitignore` rule and `results/README.md` with the code |
 | | Your addition: a trial first | Before the training runs, a trial whose results you check. It also measures how fast the runs go with 15 workers and with 23 | this plan |
+| | Your addition of 2026-12-08: four computers | The training runs are split over four computers, by problem: part K is every fourth training problem (positions K − 1, K + 3, ...), 360 problems with 120 in each dimension and 5 of each family's 20, each with all 92 candidates and 30 runs, so the problems, the candidates, the runs and the seeds stay as planned. Part 1 holds the trial's 6 problems and runs on the computer that ran the trial. Each computer first checks that it gives the trial's results exactly, and uses all its logical processors but one at full speed. The four run files are put together on one computer for the report | this plan; `scripts/phase5_runs.py` |
 
 What Phase 3 measured, for decision 1: the standard deviation of one
 candidate's run scores on one problem has a median of 0.33, 0.21 and 0.16 in
@@ -76,7 +77,9 @@ nine to ten weeks of the three months for Phases 6 to 10 and the write-up.
 Measured on 2026-12-08, after the trial: the training set takes about 5,200
 hours of runs, so about 14.5 days on 15 workers, with the runner asking
 Windows to keep its processes at full speed (`documents/context/phase5_context.md`, §3).
-Started on 2026-12-09, it would end around 2026-12-23.
+Started on 2026-12-09, it would end around 2026-12-23. Split over four
+computers like this one, each using 23 workers (your request of 2026-12-08),
+it takes about 3.5 days.
 
 ## Where Phase 5 starts
 
@@ -226,7 +229,7 @@ The project plan named the score files `performance_train.json` and
 | Your decisions 1 to 3 | done 2026-12-07 |
 | Commit and push the `rules.md` entry, the project plan's changes and this plan | yes |
 | Write the code and tests, on the branch | done 2026-12-07 |
-| You run the trial; we look at its report and you choose the workers, then you start the training runs, which keep the computer busy for 8 to 11 days (about 14.5 with the full-speed request, 2026-12-08) | yes |
+| You run the trial; we look at its report and you choose the workers, then you start the training runs, which keep the computer busy for 8 to 11 days (about 3.5 on four computers, 2026-12-08) | yes |
 | Training runs done and checked: you decide the power check | yes |
 | You start the test runs, straight after your decision | no |
 | Many runs fail, or an integrity check fails | yes, only then |

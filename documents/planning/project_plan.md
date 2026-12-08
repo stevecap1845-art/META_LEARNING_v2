@@ -39,7 +39,7 @@ them beats both, and find out where each one wins.
 | 2 | Code foundations | Can every candidate run fairly, seeded and within budget? | 1 | 1 to 2 weeks (done) |
 | 3 | Screening and timing pilot | Which candidates work, and what does the full study cost? | 2 | 3 to 5 days (done) |
 | 4 | Landscape features | Are the pflacco features stable and affordable? | 2 | 3 to 5 days (done) |
-| 5 | Performance dataset | How does each candidate do on each problem? | 3, 4 | 3 to 4 weeks, mostly compute |
+| 5 | Performance dataset | How does each candidate do on each problem? | 3, 4 | about 2 weeks, mostly compute |
 | 6 | Baselines | What is the bar to beat? | 5 | 2 to 3 days |
 | 7 | Surrogate and meta-learner | How well does the meta-learner choose on problems it has not seen? | 5, 6 | 1 to 2 weeks |
 | 8 | LLM recommender | How well does the LLM choose from features alone? | 4, 6 | 1 to 2 weeks |
@@ -262,8 +262,8 @@ Tasks:
    Windows running the runs at half speed in the background, which the
    runner now prevents.
 4. Build the training set: every candidate × every development problem × the
-   runs of rule 8 (about 14.5 days of computing on 15 workers, measured after
-   the trial).
+   runs of rule 8, split over four computers by problem (about 3.5 days,
+   2026-12-08).
 5. Right after, decide rule 17 (power check) with the owner, from how much
    scores vary between the development problems of a family: it sets whether
    5 or 10 MA-BBOB test problems per family are run.
