@@ -1,7 +1,7 @@
 # Current state of the work
 
 Update this file at the end of every working session.
-Last updated: 2026-12-08.
+Last updated: 2026-12-18.
 
 ## Summary
 
@@ -28,7 +28,8 @@ the phase was closed on 2026-12-07. Phase 4 was closed the same day: the
 training and the test problems are made, in separate files, with their
 features, and 32 of the 55 features are kept. Phase 5's runner, reports and
 trial are done: the trial's 5,520 runs all check out, and the training runs,
-split over four computers (about 3.5 days), come next. The work is a thesis with a
+split over four computers, are done and checked (2026-12-18). The power
+check set 10 test problems per family; the test runs come next. The work is a thesis with a
 paper drawn from it, to be finished in under 3 months.
 
 ## Done
@@ -65,6 +66,9 @@ paper drawn from it, to be finished in under 3 months.
 | 2026-12-07 | Phase 5 code on the branch `phase5-performance`, for you to run: the runs (trial, training, test), able to carry on after any stop or power cut; the reports, including each training problem with its features and then its results; 14 tests and a hard-kill check. Nothing run in `results/phase5/` | [context/phase5_context.md](context/phase5_context.md) |
 | 2026-12-08 | Phase 5 trial, run by you: 92 candidates × 6 training problems × 10 runs, 5,520 runs, all present once, none failed; its report gives every run's f and names the best algorithm on each problem. A 30-minute test found that Windows ran the runs at half speed as background work, on the slow cores; the runner now asks for full speed, and the trial's run 0 run again with it comes out identical. Training about 14.5 days on 15 workers. 17 Phase 5 tests, 159 in all, pass | [context/phase5_context.md](context/phase5_context.md), `results/phase5/` |
 | 2026-12-08 | At your request, the training runs split over four computers by problem, with the problems, the 30 runs and the seeds as planned: `train --part K`, part 1 on this computer. A `check` command shows that a computer gives the trial's results exactly (on this one: all 184 runs identical, a part about 3.2 days); every job uses all logical processors but one at full speed and warns if its runs slow down; the report puts the four parts together. About 3.5 days of training. 24 Phase 5 tests, 166 in all, pass | [context/phase5_context.md §4](context/phase5_context.md#4-how-to-run-phase-5) |
+| 2026-12-12 to 2026-12-18 | Phase 5 training runs, run by you on four computers other than this one, about 3.3 days each with no slowdown: all 3,974,400 runs present once, none failed, and the trial's 5,520 runs identical in part 1's. The score table (`performance_train.csv`) and the problem-by-problem report are written | [context/phase5_context.md §3](context/phase5_context.md#3-checks-2026-12-07), `results/phase5/` |
+| 2026-12-18 | Rule 17, the power check, decided and applied with the method you approved: the median power with 5 MA-BBOB test problems per family is 0.009, below 80%, so all 10 are run (720 problems, with the 72 BBOB ones). Two fixed candidates differ so much between families that rule 14's test may miss a difference of 0.25 that varies that much, whatever the test size; the write-up reports this. 171 tests pass | `results/phase5/power_check.txt`, `rules.md` dated entry |
+| 2026-12-18 | You kept 10 test problems per family after weighing 15, and asked for the test runs to be split over the four computers like the training: `test --part K`, every fourth problem of each test file (180 MA-BBOB and 18 BBOB problems a part, about 2 days); the test report puts the parts together and still shows counts and failures only. The training report, rebuilt, came out byte for byte the same | [context/phase5_context.md §4](context/phase5_context.md#4-how-to-run-phase-5) |
 
 ## Waiting on you
 
@@ -81,13 +85,14 @@ dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
 ## Next steps
 
 1. Phase 5, performance dataset
-   ([planning/phase5/phase5_plan.md](planning/phase5/phase5_plan.md)): you
-   copy the project to three more computers, run `check` on each, and start
-   the four training parts, part 1 on this computer
-   ([context/phase5_context.md §4](context/phase5_context.md#4-how-to-run-phase-5)),
-   about 3.5 days. When they end, the four part files come together on this
-   computer, the power check (rule 17) is decided together, and then you run
-   the test runs.
+   ([planning/phase5/phase5_plan.md](planning/phase5/phase5_plan.md)): the
+   training runs are done and checked, and the power check set 10 MA-BBOB
+   test problems per family. Next, you copy the two updated scripts and
+   `power_check.json` to the four computers, run `check` on each and start
+   the four test parts (`test --part K`, about 2 days); then the eight test
+   run files come to this computer for the combined test report (counts and
+   failures only), and Phase 5 closes. Keep a backup of the four
+   `runs_train_part*.csv` files.
 2. Before Phase 7 trains anything: how a missing feature is treated (problem
    163's level-set features).
 

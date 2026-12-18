@@ -1,0 +1,10 @@
+Phase 5: integrity of the training runs (rules.md, rules 4, 8, 9 and 12)
+Training runs, all 4 parts: 92 candidates x 1,440 problems x 30 runs = 3,974,400 runs expected
+  present once: 3,974,400; more than once: 0; missing: 0
+  part 1, runs_train_part1.csv: 993,600 of 993,600 runs
+  part 2, runs_train_part2.csv: 993,600 of 993,600 runs
+  part 3, runs_train_part3.csv: 993,600 of 993,600 runs
+  part 4, runs_train_part4.csv: 993,600 of 993,600 runs
+  failed runs (rule 12): 0
+  verdict: complete, and every run checks out
+  trial runs repeated in the training runs: 5,520 so far, identical: 5,520

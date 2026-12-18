@@ -1,0 +1,30 @@
+{
+  "per_family": 10,
+  "decided": "2026-12-18",
+  "median_power": {
+    "5": 0.0085,
+    "10": 0.0005
+  },
+  "median_power_same_difference_in_every_family": {
+    "5": 0.834,
+    "10": 0.9835
+  },
+  "target": 0.8,
+  "difference": 0.25,
+  "alpha": 0.016666666666666666,
+  "pairs": 45,
+  "candidates": [
+    "CMAES",
+    "SHADE-p50",
+    "JADE-p50",
+    "L_SHADE-p50",
+    "DE-p50",
+    "JADE-p20",
+    "L_SHADE-p20",
+    "SHADE-p20",
+    "SHADE-p100",
+    "L_SHADE-p100"
+  ],
+  "simulations": 2000,
+  "seed": 17
+}

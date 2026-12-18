@@ -5,7 +5,7 @@ runs each, at the budget B - S = 1,950 x d. From the repository root:
     .venv\\Scripts\\python.exe scripts\\phase5_runs.py trial
     .venv\\Scripts\\python.exe scripts\\phase5_runs.py check
     .venv\\Scripts\\python.exe scripts\\phase5_runs.py train --part 1
-    .venv\\Scripts\\python.exe scripts\\phase5_runs.py test
+    .venv\\Scripts\\python.exe scripts\\phase5_runs.py test --part 1
 
 trial: all 92 candidates on 6 training problems, runs 0 to 4 on 15 workers,
 then runs 5 to 9 on 23, written to results/phase5/trial_runs.csv; each part's
@@ -21,10 +21,14 @@ owner's decision of 2026-12-08). Part K is every fourth training problem
 each family's 20, with all candidates and 30 runs each, written to
 results/phase5/runs_train_partK.csv (about a million rows, 460 MB). Part 1
 holds the trial's problems: run it on the computer that ran the trial.
-test: needs results/phase5/power_check.json, written once the power check is
-decided; the MA-BBOB test problems it sets, then the 72 BBOB test problems,
-30 runs each, written to runs_test.csv and runs_test_bbob.csv. They stay
-unopened until Phase 10.
+test --part K: needs results/phase5/power_check.json, written by the power
+check (rule 17). The test runs are split over four computers in the same way
+(the owner's decision of 2026-12-18): part K's share of the MA-BBOB test
+problems the power check sets, then its share of the 72 BBOB test problems,
+every fourth problem of each file, 30 runs each, written to
+runs_test_partK.csv and runs_test_bbob_partK.csv. With 10 per family, a part
+is 180 MA-BBOB and 18 BBOB problems. The test results stay unopened until
+Phase 10; nothing here shows them.
 
 Every run is written as soon as it ends. Stopped for any reason (Ctrl+C, a
 closed window, a power cut), the same command carries on where it stopped: it
@@ -100,14 +104,19 @@ def read_rows(path):
 
 
 def part_of(row) -> int:
-    """The training part (1 to 4) of a training problem: every fourth problem
-    in the file's order, so each part has 120 problems in each dimension and
-    5 of each family's 20."""
+    """The part (1 to 4) of a training or test problem: every fourth problem
+    in its file's order. A training part has 120 problems in each dimension
+    and 5 of each family's 20; a test part, 60 MA-BBOB problems in each
+    dimension (2 or 3 of each family's 10) and 6 BBOB problems."""
     return int(row["position"]) % PARTS + 1
 
 
+def part_path(out_dir, name, part):
+    return os.path.join(out_dir, f"{name}_part{part}.csv")
+
+
 def train_path(out_dir, part):
-    return os.path.join(out_dir, f"runs_train_part{part}.csv")
+    return part_path(out_dir, "runs_train", part)
 
 
 # ---------------------------------------------------------------- workers
@@ -531,7 +540,9 @@ def run_check(out_dir, workers, log):
         "(d = 10 estimated from d = 5 and 20)")
 
 
-def run_test(out_dir, workers, log):
+def power_check(out_dir):
+    """The power check's result (rule 17): the MA-BBOB test problems run per
+    family and dimension, 5 or 10."""
     check_path = os.path.join(out_dir, "power_check.json")
     if not os.path.exists(check_path):
         raise SystemExit("results/phase5/power_check.json is missing: the power check (rule 17) "
@@ -540,12 +551,31 @@ def run_test(out_dir, workers, log):
         per_family = json.load(fh)["per_family"]
     if per_family not in (5, 10):
         raise SystemExit(f"power_check.json: per_family must be 5 or 10, not {per_family}")
-    test = [r for r in read_rows(os.path.join(P4_DIR, "problems_test.csv")) if int(r["replicate"]) < per_family]
-    execute(Layout(test, range(RUNS)), os.path.join(out_dir, "runs_test.csv"), workers,
-            f"test (MA-BBOB, {per_family} per family)", log=log)
+    return per_family
+
+
+def test_sets(per_family, part=None):
+    """The two test sets as (run file name, problems): the first *per_family*
+    MA-BBOB test problems of each family and dimension, and the 72 BBOB test
+    problems; only *part*'s problems if given."""
+    mabbob = [r for r in read_rows(os.path.join(P4_DIR, "problems_test.csv")) if int(r["replicate"]) < per_family]
     bbob = read_rows(os.path.join(P4_DIR, "problems_test_bbob.csv"))
-    execute(Layout(bbob, range(RUNS)), os.path.join(out_dir, "runs_test_bbob.csv"), workers,
-            "test (BBOB, instance 2)", log=log)
+    if part is not None:
+        mabbob, bbob = ([r for r in rows if part_of(r) == part] for rows in (mabbob, bbob))
+    return [("runs_test", mabbob), ("runs_test_bbob", bbob)]
+
+
+def run_test(out_dir, workers, log, part):
+    """One part of the test runs: its MA-BBOB test problems, then its BBOB
+    test problems, each set in a run file of its own."""
+    per_family = power_check(out_dir)
+    sets = test_sets(per_family, part)
+    log(f"test part {part} of {PARTS}: the power check sets {per_family} MA-BBOB test problems per family "
+        f"and dimension; this part runs {len(sets[0][1])} of them and {len(sets[1][1])} BBOB test problems")
+    labels = {"runs_test": f"MA-BBOB, {per_family} per family", "runs_test_bbob": "BBOB, instance 2"}
+    for name, rows in sets:
+        execute(Layout(rows, range(RUNS)), part_path(out_dir, name, part), workers,
+                f"test part {part} of {PARTS} ({labels[name]})", log=log)
 
 
 @contextlib.contextmanager
@@ -629,20 +659,20 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Phase 5 runs: trial, check, train or test")
     parser.add_argument("which", choices=("trial", "check", "train", "test"))
     parser.add_argument("--part", type=int, choices=range(1, PARTS + 1),
-                        help="train: the part this computer runs, 1 to 4")
+                        help="train and test: the part this computer runs, 1 to 4")
     parser.add_argument("--workers", type=int,
                         help="worker processes for check, train and test; all logical processors but one if not given")
     args = parser.parse_args(argv)
-    if args.which == "train" and args.part is None:
-        parser.error("train needs --part 1, 2, 3 or 4: the part this computer runs")
-    if args.part is not None and args.which != "train":
-        parser.error("--part goes with train only")
+    if args.which in ("train", "test") and args.part is None:
+        parser.error(f"{args.which} needs --part 1, 2, 3 or 4: the part this computer runs")
+    if args.part is not None and args.which not in ("train", "test"):
+        parser.error("--part goes with train and test only")
     most = max(1, (os.cpu_count() or 2) - 1)
     workers = most if args.workers is None else args.workers
     if not 1 <= workers <= most:
         raise SystemExit(f"--workers must be from 1 to {most} on this computer")
     os.makedirs(OUT_DIR, exist_ok=True)
-    log_path = os.path.join(OUT_DIR, {"trial": "trial_runs", "check": "check", "test": "runs_test",
+    log_path = os.path.join(OUT_DIR, {"trial": "trial_runs", "check": "check", "test": f"runs_test_part{args.part}",
                                       "train": f"runs_train_part{args.part}"}[args.which] + ".log")
 
     def log(line):
@@ -671,7 +701,7 @@ def main(argv=None):
                 execute(Layout(rows, range(RUNS)), train_path(OUT_DIR, args.part), workers,
                         f"training part {args.part} of {PARTS}", log=log)
             else:
-                run_test(OUT_DIR, workers, log)
+                run_test(OUT_DIR, workers, log, args.part)
         except KeyboardInterrupt:
             log("stopped by Ctrl+C; every run written so far is kept. Run the same command to go on.")
 

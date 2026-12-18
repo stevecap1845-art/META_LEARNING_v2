@@ -32,6 +32,7 @@ At the end of Phase 5:
 | 3 | Where the raw runs are kept | On this computer, outside git, and you copy them to a second place, such as an external drive or a cloud folder, after each stage. Git holds the score tables, which every later phase works from | this plan; a `.gitignore` rule and `results/README.md` with the code |
 | | Your addition: a trial first | Before the training runs, a trial whose results you check. It also measures how fast the runs go with 15 workers and with 23 | this plan |
 | | Your addition of 2026-12-08: four computers | The training runs are split over four computers, by problem: part K is every fourth training problem (positions K − 1, K + 3, ...), 360 problems with 120 in each dimension and 5 of each family's 20, each with all 92 candidates and 30 runs, so the problems, the candidates, the runs and the seeds stay as planned. Part 1 holds the trial's 6 problems and runs on the computer that ran the trial. Each computer first checks that it gives the trial's results exactly, and uses all its logical processors but one at full speed. The four run files are put together on one computer for the report | this plan; `scripts/phase5_runs.py` |
+| | Your addition of 2026-12-18: the test runs on four computers too | Split by problem like the training runs: part K is every fourth problem of each test file, 180 MA-BBOB and 18 BBOB problems with 10 per family. Each computer first passes the check again. The test report puts the parts together and still shows counts and failures only | this plan; `scripts/phase5_runs.py` |
 
 What Phase 3 measured, for decision 1: the standard deviation of one
 candidate's run scores on one problem has a median of 0.33, 0.21 and 0.16 in
@@ -150,7 +151,10 @@ test problems per family are run (`rules.md`, dated entry of 2026-12-07).
 One way to do it, from the first draft of this plan: simulate rule 14's test,
 with pairs of good candidates standing in for the two methods, and run 10
 per family if 5 would find a true difference of 0.25 less than 80% of the
-time at Holm's strictest level (0.05 / 3).
+time at Holm's strictest level (0.05 / 3). Decided this way on 2026-12-18,
+with the 45 pairs among the 10 best candidates and the median pair's power
+(your choices): 0.009 with 5, so all 10 are run (`rules.md`, dated entry;
+`results/phase5/power_check.txt`).
 
 Running it: you start each job from a PowerShell window in the project
 folder; the commands are in `documents/context/phase5_context.md`. The

@@ -11,6 +11,7 @@ Run with:  python -m pytest tests/ -v
 
 import collections
 import csv
+import json
 import os
 import shutil
 import sys
@@ -22,6 +23,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 import numpy as np
 import pytest
 
+import phase5_power_check
 import phase5_report
 import phase5_runs
 from aad.candidates import CANDIDATES
@@ -121,8 +123,20 @@ class TestLayout:
         assert phase5_runs.Layout(parts[1], range(phase5_runs.RUNS)).left() == 92 * 360 * 30
         assert phase5_runs.train_path("out", 3) == os.path.join("out", "runs_train_part3.csv")
 
-    def test_train_needs_its_part(self):
-        for argv in (["train"], ["train", "--part", "5"], ["check", "--part", "1"]):
+    def test_four_test_parts(self):
+        whole = phase5_runs.test_sets(10)
+        assert [(name, len(rows)) for name, rows in whole] == [("runs_test", 720), ("runs_test_bbob", 72)]
+        for k, (name, rows) in enumerate(whole):
+            parts = [phase5_runs.test_sets(10, p)[k][1] for p in range(1, 5)]
+            assert sorted(r["index"] for part in parts for r in part) == sorted(r["index"] for r in rows)
+            for part in parts:  # 60 MA-BBOB or 6 BBOB problems in each dimension
+                dims = collections.Counter(r["dimension"] for r in part)
+                assert dims == {d: len(rows) // 12 for d in ("5", "10", "20")}
+        assert phase5_runs.part_path("out", "runs_test_bbob", 2) == os.path.join("out", "runs_test_bbob_part2.csv")
+
+    def test_train_and_test_need_their_part(self):
+        for argv in (["train"], ["train", "--part", "5"], ["check", "--part", "1"], ["test"],
+                     ["test", "--part", "0"], ["trial", "--part", "1"]):
             with pytest.raises(SystemExit):
                 phase5_runs.main(argv)
 
@@ -244,7 +258,7 @@ class TestRuns:
 
     def test_test_runs_need_the_power_check(self, tmp_path):
         with pytest.raises(SystemExit, match="power_check.json"):
-            phase5_runs.run_test(str(tmp_path), 2, print)
+            phase5_runs.run_test(str(tmp_path), 2, print, 1)
 
 
 class TestReport:
@@ -351,6 +365,27 @@ class TestReport:
         assert "===== Problem 73:" in report and "===== Problem 72:" not in report
         assert (tmp_path / "performance_train_part2.csv").exists()
 
+    def test_test_report_counts_only(self, tmp_path, monkeypatch):
+        real = phase5_report.Runs
+        monkeypatch.setattr(phase5_report, "Runs", lambda path, rows, runs=range(3), budget_of=small_budget,
+                            allowed=None: real(path, rows, runs, budget_of, allowed))
+        (tmp_path / "power_check.json").write_text('{"per_family": 10}', encoding="utf-8")
+        first, second = phase5_runs.test_sets(10)[0][1][:2]  # positions 0 and 1: parts 1 and 2
+        for part, row in ((1, first), (2, second)):
+            phase5_runs.execute(_layout([row], range(3)), phase5_runs.part_path(str(tmp_path), "runs_test", part),
+                                2, "tiny test", log=lambda line: None)
+        phase5_report.report_test(str(tmp_path), part=1)
+        text = (tmp_path / "integrity_test_part1.txt").read_text(encoding="utf-8")
+        assert "MA-BBOB test, 10 per family, part 1 of 4" in text
+        assert f"part 1, runs_test_part1.csv: 6 of {92 * 180 * 3:,} runs" in text
+        assert f"part 1, runs_test_bbob_part1.csv (not here yet): 0 of {92 * 18 * 3:,} runs" in text
+        assert "score" not in text.replace("no score", "")  # counts and failures only
+        assert not list(tmp_path.glob("performance_test*"))  # a part writes no score table
+        phase5_report.report_test(str(tmp_path))
+        text = (tmp_path / "integrity_test.txt").read_text(encoding="utf-8")
+        assert "all 4 parts" in text and f"part 2, runs_test_part2.csv: 6 of {92 * 180 * 3:,} runs" in text
+        assert (tmp_path / "performance_test.csv").exists() and (tmp_path / "performance_test_bbob.csv").exists()
+
     def test_integrity_counts(self, tiny_runs):
         _, path = tiny_runs
         runs = phase5_report.Runs(path, TRAIN[:2], runs=range(3), budget_of=small_budget)
@@ -361,3 +396,49 @@ class TestReport:
 
     def test_ranks(self):
         assert phase5_report.ranks([0.5, -1.0, 0.5, float("nan"), 2.0]) == [2, 1, 2, 5, 4]
+
+
+def _made_up(problem_sd, family_parts=None, seed=0):
+    """One made-up pair's differences on 24 families x 3 dimensions x 20
+    problems: the family parts (all 0.25 if not given) plus noise of
+    *problem_sd* per problem; and the columns of each family and dimension."""
+    rng = np.random.default_rng(seed)
+    parts = np.full(24, 0.25) if family_parts is None else np.asarray(family_parts, float)
+    diff = np.repeat(parts, 60) + rng.normal(0, problem_sd, 24 * 60)
+    cells = [[list(range(60 * f + 20 * d, 60 * f + 20 * d + 20)) for d in range(3)] for f in range(24)]
+    return diff, cells
+
+
+class TestPowerCheck:
+    def power(self, diff, cells, n):
+        return phase5_power_check.power(diff, cells, n, np.random.default_rng(1))
+
+    def test_no_noise_always_found(self):
+        diff, cells = _made_up(1e-6)
+        assert self.power(diff, cells, 5) == 1.0
+
+    def test_much_noise_seldom_found(self):
+        diff, cells = _made_up(50.0)
+        assert self.power(diff, cells, 5) < 0.1 and self.power(diff, cells, 10) < 0.1
+
+    def test_ten_problems_find_more(self):
+        diff, cells = _made_up(2.0)
+        five, ten = self.power(diff, cells, 5), self.power(diff, cells, 10)
+        assert 0.1 < five < 0.9 and ten > five + 0.15
+
+    def test_spread_between_families_is_kept(self):
+        # half the families +3, half -3, no noise within them: more problems cannot help
+        diff, cells = _made_up(1e-6, family_parts=[3.0, -3.0] * 12)
+        assert self.power(diff, cells, 10) < 0.2
+
+    def test_on_the_real_training_table(self, tmp_path, monkeypatch):
+        table = os.path.join(phase5_runs.OUT_DIR, "performance_train.csv")
+        if not os.path.exists(table):
+            pytest.skip("the training score table is not made yet")
+        shutil.copy(table, tmp_path / "performance_train.csv")
+        monkeypatch.setattr(phase5_power_check, "SIMULATIONS", 200)
+        phase5_power_check.main(str(tmp_path))
+        result = json.loads((tmp_path / "power_check.json").read_text(encoding="utf-8"))
+        assert result["per_family"] == (5 if result["median_power"]["5"] >= 0.8 else 10)
+        assert result["pairs"] == 45 and len(result["candidates"]) == 10
+        assert "Decision:" in (tmp_path / "power_check.txt").read_text(encoding="utf-8")

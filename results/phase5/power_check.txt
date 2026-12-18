@@ -1,0 +1,88 @@
+Phase 5: the power check (rules.md, rule 17; its method set with the owner on 2026-12-18)
+Worked out on 2026-12-18 from the training score table (performance_train.csv), before any test run.
+
+Question: would rule 14's test, a two-sided Wilcoxon signed-rank test on the 24 paired family
+scores at Holm's strictest level 0.05/3, find a true difference of 0.25 at least 80% of the time
+with 5 MA-BBOB test problems per family and dimension, or are all 10 needed?
+
+Stand-ins for the two methods: the 45 pairs among the 10 candidates with the best mean score over the
+1,440 training problems. Each pair's score differences keep their spread between families and between
+problems; the family parts are shifted to a median of 0.25; 2,000 simulated test sets per pair and size (seed 17).
+Power = the share of simulated test sets in which the test finds the difference.
+
+The 10 candidates with the best mean score (rule 11; lower is better):
+   1  CMAES            -5.772
+   2  SHADE-p50        -5.039
+   3  JADE-p50         -4.946
+   4  L_SHADE-p50      -4.838
+   5  DE-p50           -4.702
+   6  JADE-p20         -4.631
+   7  L_SHADE-p20      -4.571
+   8  SHADE-p20        -4.532
+   9  SHADE-p100       -3.685
+  10  L_SHADE-p100     -3.656
+
+Spread of the pair's score differences: between families (standard deviation of the 24 family parts) and
+between problems of one family and dimension (pooled standard deviation of what is left).
+  pair                          between  between  power with  power with
+                               families problems  5 per fam. 10 per fam.
+  CMAES vs SHADE-p50              1.127    1.541       0.402       0.394
+  CMAES vs JADE-p50               1.165    1.534       0.408       0.388
+  CMAES vs L_SHADE-p50            1.263    1.650       0.029       0.007
+  CMAES vs DE-p50                 1.118    1.553       0.000       0.000
+  CMAES vs JADE-p20               1.152    1.594       0.025       0.007
+  CMAES vs L_SHADE-p20            1.254    1.773       0.002       0.000
+  CMAES vs SHADE-p20              1.210    1.749       0.000       0.000
+  CMAES vs SHADE-p100             1.597    1.623       0.000       0.000
+  CMAES vs L_SHADE-p100           1.600    1.635       0.000       0.000
+  SHADE-p50 vs JADE-p50           0.233    0.483       1.000       1.000
+  SHADE-p50 vs L_SHADE-p50        0.201    0.418       0.999       1.000
+  SHADE-p50 vs DE-p50             0.702    1.116       0.000       0.000
+  SHADE-p50 vs JADE-p20           0.516    1.212       0.387       0.508
+  SHADE-p50 vs L_SHADE-p20        0.533    1.334       0.149       0.124
+  SHADE-p50 vs SHADE-p20          0.554    1.365       0.350       0.391
+  SHADE-p50 vs SHADE-p100         0.977    1.114       0.000       0.000
+  SHADE-p50 vs L_SHADE-p100       0.975    1.119       0.001       0.000
+  JADE-p50 vs L_SHADE-p50         0.349    0.611       0.132       0.101
+  JADE-p50 vs DE-p50              0.756    1.193       0.000       0.000
+  JADE-p50 vs JADE-p20            0.539    1.304       0.030       0.006
+  JADE-p50 vs L_SHADE-p20         0.531    1.404       0.058       0.029
+  JADE-p50 vs SHADE-p20           0.553    1.438       0.355       0.441
+  JADE-p50 vs SHADE-p100          0.973    1.081       0.000       0.000
+  JADE-p50 vs L_SHADE-p100        0.971    1.092       0.003       0.001
+  L_SHADE-p50 vs DE-p50           0.700    1.122       0.005       0.000
+  L_SHADE-p50 vs JADE-p20         0.590    1.306       0.021       0.009
+  L_SHADE-p50 vs L_SHADE-p20      0.594    1.404       0.043       0.025
+  L_SHADE-p50 vs SHADE-p20        0.611    1.437       0.009       0.000
+  L_SHADE-p50 vs SHADE-p100       0.889    1.066       0.000       0.000
+  L_SHADE-p50 vs L_SHADE-p100     0.886    1.065       0.000       0.000
+  DE-p50 vs JADE-p20              0.765    1.487       0.022       0.003
+  DE-p50 vs L_SHADE-p20           0.928    1.701       0.002       0.000
+  DE-p50 vs SHADE-p20             0.885    1.696       0.005       0.000
+  DE-p50 vs SHADE-p100            0.684    1.174       0.364       0.441
+  DE-p50 vs L_SHADE-p100          0.685    1.186       0.277       0.309
+  JADE-p20 vs L_SHADE-p20         0.276    0.626       0.997       1.000
+  JADE-p20 vs SHADE-p20           0.264    0.605       0.980       0.999
+  JADE-p20 vs SHADE-p100          1.011    1.394       0.000       0.000
+  JADE-p20 vs L_SHADE-p100        1.000    1.382       0.001       0.000
+  L_SHADE-p20 vs SHADE-p20        0.111    0.397       1.000       1.000
+  L_SHADE-p20 vs SHADE-p100       1.061    1.481       0.000       0.000
+  L_SHADE-p20 vs L_SHADE-p100     1.049    1.468       0.000       0.000
+  SHADE-p20 vs SHADE-p100         1.023    1.477       0.000       0.000
+  SHADE-p20 vs L_SHADE-p100       1.012    1.464       0.000       0.000
+  SHADE-p100 vs L_SHADE-p100      0.039    0.156       1.000       1.000
+  median over the 45 pairs                             0.009       0.001
+
+Decision: the median power with 5 test problems per family and dimension is 0.009, which is below
+0.80, so the test runs use 10 MA-BBOB test problems per family and dimension (720 problems), plus the 72 BBOB test problems.
+With 10 the median power is 0.001, also below 0.80: rule 17 allows no more, and the write-up reports it.
+
+Why the power is so low: two fixed candidates differ much more from one family to another (the spread
+between families above is 0.5 or more for 38 of the 45 pairs) than the 0.25 looked for, so a test over 24 families cannot pick out
+a median difference of 0.25 from it, however many test problems there are. Where the family differences lean
+the other way, less noise only holds the test there, which is why some pairs do slightly worse with 10.
+
+For context, not for the decision: with the same 0.25 in every family (each pair's spread between problems
+kept, the spread between families left out), what the number of test problems alone does:
+   5 per family: median power 0.834, lowest 0.630, 27 of 45 pairs at 0.80 or more
+  10 per family: median power 0.984, lowest 0.901, 45 of 45 pairs at 0.80 or more

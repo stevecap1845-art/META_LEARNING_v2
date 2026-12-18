@@ -5,6 +5,7 @@
     .venv\\Scripts\\python.exe scripts\\phase5_report.py train
     .venv\\Scripts\\python.exe scripts\\phase5_report.py train --part 2
     .venv\\Scripts\\python.exe scripts\\phase5_report.py test
+    .venv\\Scripts\\python.exe scripts\\phase5_report.py test --part 2
 
 trial: trial_report.txt: each of the 6 trial problems, then every
 algorithm's f (the best fitness value the run found) in every run, and the
@@ -19,9 +20,13 @@ problem with its features, then the results of every candidate on it,
 problem after problem. With --part, the same for one part, in files ending
 in _partK, as on the computer that runs that part. It may be run while the
 training runs go, to see the results so far.
-test: integrity_test.txt and the score tables performance_test.csv and
-performance_test_bbob.csv. The test results stay unopened until Phase 10,
-so this report shows counts and failures only, never a score.
+test: the test runs of the four parts (runs_test_partK.csv and
+runs_test_bbob_partK.csv), the ones found in results/phase5:
+integrity_test.txt, with each part's count, and the score tables
+performance_test.csv and performance_test_bbob.csv. With --part, only
+integrity_test_partK.txt, as on the computer that runs that part. The test
+results stay unopened until Phase 10, so this report shows counts and
+failures only, never a score.
 
 Scores follow rule 11 (log10 of f - f_opt, floored at 1e-8; a candidate's
 score on a problem is the mean of its runs) and rule 12 (a failed run scores
@@ -48,7 +53,7 @@ from aad.candidates import CANDIDATES  # noqa: E402
 from aad.seeds import run_seed  # noqa: E402
 from phase4_problem_report import describe  # noqa: E402
 from phase5_runs import (FIELDS, OUT_DIR, P4_DIR, PARTS, RUNS, TRIAL_PARTS, budget, part_of,  # noqa: E402
-                         read_rows, train_path, trial_rows)
+                         part_path, power_check, read_rows, test_sets, train_path, trial_rows)
 
 FLOOR = 1e-8
 EXAMPLES = 10   # examples shown per kind of integrity problem
@@ -347,6 +352,18 @@ def integrity_lines(runs, name):
     return lines, complete
 
 
+def part_lines(runs, parts, files):
+    """Each part's runs present once, against those it should hold; *files*
+    maps each part's run file to its problem indices, in the order of *parts*."""
+    expected, lines = runs.expected, []
+    for p, (path, indices) in zip(parts, files.items()):
+        ks = sorted(runs.position[i] for i in indices)
+        once = int(((runs.count[:, ks, :] == 1) & expected[:, ks, :]).sum())
+        lines.append(f"  part {p}, {os.path.basename(path)}{'' if os.path.exists(path) else ' (not here yet)'}: "
+                     f"{once:,} of {len(CANDIDATES) * len(ks) * len(runs.runs):,} runs")
+    return lines
+
+
 def write_table(path, runs, table):
     with open(path, "w", newline="", encoding="utf-8") as fh:
         writer = csv.writer(fh)
@@ -441,15 +458,7 @@ def report_train(out_dir, part=None):
     table = runs.table()
     checks, complete = integrity_lines(runs, f"Training runs, part {part} of {PARTS}" if part
                                        else f"Training runs, all {PARTS} parts")
-    expected = runs.expected
-    per_part = []
-    for p, (path, indices) in zip(parts, files.items()):
-        ks = sorted(runs.position[i] for i in indices)
-        once = int(((runs.count[:, ks, :] == 1) & expected[:, ks, :]).sum())
-        per_part.append(f"  part {p}, {os.path.basename(path)}"
-                        f"{'' if os.path.exists(path) else ' (not here yet)'}: {once:,} of "
-                        f"{len(CANDIDATES) * len(ks) * len(runs.runs):,} runs")
-    checks[2:2] = per_part
+    checks[2:2] = part_lines(runs, parts, files)
     trial_path = os.path.join(out_dir, "trial_runs.csv")
     k_of = {row["index"]: k for k, row in enumerate(rows)}
     if os.path.exists(trial_path) and all(row["index"] in k_of for row in trial_rows()):
@@ -490,41 +499,50 @@ def report_train(out_dir, part=None):
     print(f"written: integrity_train{suffix}.txt, performance_train{suffix}.csv, training_report{suffix}.txt")
 
 
-def report_test(out_dir):
-    check_path = os.path.join(out_dir, "power_check.json")
-    if not os.path.exists(check_path):
-        raise SystemExit("power_check.json is missing: no test runs are expected yet")
-    with open(check_path, encoding="utf-8") as fh:
-        per_family = json.load(fh)["per_family"]
+def report_test(out_dir, part=None):
+    """The test runs: the four parts' files together (those found so far), or
+    one part only, as on the computer that runs it. Counts and failures only,
+    never a score: the test results stay unopened until Phase 10. With the
+    four parts together, the score tables are written too, for Phase 10."""
+    per_family = power_check(out_dir)
+    parts = [part] if part else list(range(1, PARTS + 1))
+    labels = {"runs_test": f"MA-BBOB test, {per_family} per family", "runs_test_bbob": "BBOB test, instance 2"}
     lines = ["Phase 5: integrity of the test runs (rules.md, rules 4, 8, 9 and 12). The test results stay",
              "unopened until Phase 10: counts and failures only, no score.", ""]
-    for problems, name, label in (("problems_test.csv", "runs_test.csv", f"MA-BBOB test, {per_family} per family"),
-                                  ("problems_test_bbob.csv", "runs_test_bbob.csv", "BBOB test, instance 2")):
-        rows = read_rows(os.path.join(P4_DIR, problems))
-        if problems == "problems_test.csv":
-            rows = [r for r in rows if int(r["replicate"]) < per_family]
-        runs = Runs(os.path.join(out_dir, name), rows)
-        checks, _ = integrity_lines(runs, f"{label} ({name})")
+    written = []
+    for name, rows in test_sets(per_family):
+        rows = [r for r in rows if part_of(r) in parts]
+        files = {part_path(out_dir, name, p): {r["index"] for r in rows if part_of(r) == p} for p in parts}
+        runs = Runs(list(files), rows, allowed=files)
+        checks, _ = integrity_lines(runs, labels[name] + (f", part {part} of {PARTS}" if part
+                                                          else f", all {PARTS} parts"))
+        checks[2:2] = part_lines(runs, parts, files)
         lines += checks + [""]
-        write_table(os.path.join(out_dir, name.replace("runs_", "performance_")), runs, runs.table())
-    with open(os.path.join(out_dir, "integrity_test.txt"), "w", encoding="utf-8") as fh:
+        if part is None:
+            table = name.replace("runs_", "performance_") + ".csv"
+            write_table(os.path.join(out_dir, table), runs, runs.table())
+            written.append(table)
+    integrity = f"integrity_test{f'_part{part}' if part else ''}.txt"
+    with open(os.path.join(out_dir, integrity), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
     print("\n".join(lines))
-    print("written: integrity_test.txt, performance_test.csv, performance_test_bbob.csv")
+    print("written: " + ", ".join([integrity] + written))
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Phase 5 reports: trial, train or test")
     parser.add_argument("which", choices=("trial", "train", "test"))
     parser.add_argument("--part", type=int, choices=range(1, PARTS + 1),
-                        help="train only: report this part alone, as on the computer that runs it")
+                        help="train and test: report this part alone, as on the computer that runs it")
     args = parser.parse_args(argv)
-    if args.part and args.which != "train":
-        parser.error("--part goes with train only")
+    if args.part and args.which == "trial":
+        parser.error("--part goes with train and test only")
     if args.which == "train":
         report_train(OUT_DIR, args.part)
+    elif args.which == "test":
+        report_test(OUT_DIR, args.part)
     else:
-        {"trial": report_trial, "test": report_test}[args.which](OUT_DIR)
+        report_trial(OUT_DIR)
 
 
 if __name__ == "__main__":

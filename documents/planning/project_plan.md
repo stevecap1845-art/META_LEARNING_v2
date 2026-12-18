@@ -263,12 +263,12 @@ Tasks:
    runner now prevents.
 4. Build the training set: every candidate × every development problem × the
    runs of rule 8, split over four computers by problem (about 3.5 days,
-   2026-12-08).
+   2026-12-08). Done 2026-12-18: all 3,974,400 runs, none failed.
 5. Right after, decide rule 17 (power check) with the owner, from how much
    scores vary between the development problems of a family: it sets whether
-   5 or 10 MA-BBOB test problems per family are run.
+   5 or 10 MA-BBOB test problems per family are run. Done 2026-12-18: 10.
 6. Build the test set the same way, straight after, then leave it unopened
-   until Phase 10.
+   until Phase 10. Split over four computers like the training (2026-12-18).
 7. Integrity checks: no missing cells, every failure recorded, seeds as
    rule 9 says.
 
