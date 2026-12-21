@@ -386,6 +386,55 @@ class TestReport:
         assert "all 4 parts" in text and f"part 2, runs_test_part2.csv: 6 of {92 * 180 * 3:,} runs" in text
         assert (tmp_path / "performance_test.csv").exists() and (tmp_path / "performance_test_bbob.csv").exists()
 
+    def test_places_share_ties(self):
+        assert phase5_report.places([0, 1, 2], [1.0, 1.0, 2.0], [1.0, 1.0, 3.0]) == {0: 1.5, 1: 1.5, 2: 3.0}
+        assert phase5_report.places([2, 0], [5.0, 1.0, 0.5], [5.0, 1.0, 0.5]) == {2: 1.0, 0: 2.0}
+
+    def test_training_results_per_problem(self, tiny_runs):
+        _, path = tiny_runs
+        runs = phase5_report.Runs(path, TRAIN[:2], runs=range(3), budget_of=small_budget)
+        text = "\n".join(phase5_report.problem_f_lines(runs, runs.table(), phase5_report.summary_f_lines))
+        a, b = text.index("===== Problem 72:"), text.index("===== Problem 73:")
+        assert a < text.index("results : f over the 3 runs", a) < text.index("best    :", a) < b
+        assert "median f      best f     worst f  at f_opt" in text and "feature" not in text
+        rows = {r["candidate"]: [] for r in _read(path) if r["index"] == "72"}
+        for r in _read(path):
+            if r["index"] == "72":
+                rows[r["candidate"]].append(float(r["best_fitness"]))
+        block = text[a:b].splitlines()
+        for name, values in rows.items():  # median, best and worst f as the run file holds them
+            line = next(line.split() for line in block if line.split()[:1] == [name])
+            assert line[1:4] == [f"{np.median(values):.4e}", f"{min(values):.4e}", f"{max(values):.4e}"]
+            assert line[4:6] == ["0", "0"]  # no run at f_opt with a budget of 60, none failed
+        idle = next(line.split() for line in block if line.split()[:1] == [CANDIDATES[1].id])
+        assert idle[1:5] == ["-", "-", "-", "-"]
+
+    def test_summary_at_a_glance(self, tiny_runs):
+        _, path = tiny_runs
+        runs = phase5_report.Runs(path, TRAIN[:2], runs=range(3), budget_of=small_budget)
+        lines = phase5_report.summary_lines(runs)
+        text = "\n".join(lines)
+        assert "on 0 of the 2 problems the best algorithm reached f_opt" in text
+        assert "on 2 no run of any algorithm reached it" in text
+        wins = [line.split() for line in lines[lines.index(next(x for x in lines if x.startswith("Best on"))) + 2:]
+                if line.split()[:1] in ([CANDIDATES[c].id] for c in CANDS)]
+        assert sum(int(w[1]) for w in wins[:2]) == 2  # 2 problems, one best each (no tie here)
+        places = {line.split()[1]: line.split()[2] for line in lines
+                  if line.split()[:1] and line.split()[0].isdigit() and len(line.split()) == 6}
+        assert {places[CANDIDATES[c].id] for c in CANDS} <= {"1.00", "1.50", "2.00"}
+        assert places[CANDIDATES[1].id] == "-"  # never ran
+        assert any(line.startswith("  F1 Sphere") for line in lines)
+
+    def test_trial_report_unchanged(self, tmp_path):
+        trial = os.path.join(phase5_runs.OUT_DIR, "trial_runs.csv")
+        report = os.path.join(phase5_runs.OUT_DIR, "trial_report.txt")
+        if not (os.path.exists(trial) and os.path.exists(report)):
+            pytest.skip("the trial's files are not here")
+        for name in ("trial_runs.csv", "trial_parts.csv"):
+            shutil.copy(os.path.join(phase5_runs.OUT_DIR, name), tmp_path / name)
+        phase5_report.report_trial(str(tmp_path))
+        assert (tmp_path / "trial_report.txt").read_bytes() == open(report, "rb").read()
+
     def test_integrity_counts(self, tiny_runs):
         _, path = tiny_runs
         runs = phase5_report.Runs(path, TRAIN[:2], runs=range(3), budget_of=small_budget)

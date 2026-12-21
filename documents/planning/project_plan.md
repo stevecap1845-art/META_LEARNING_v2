@@ -39,7 +39,7 @@ them beats both, and find out where each one wins.
 | 2 | Code foundations | Can every candidate run fairly, seeded and within budget? | 1 | 1 to 2 weeks (done) |
 | 3 | Screening and timing pilot | Which candidates work, and what does the full study cost? | 2 | 3 to 5 days (done) |
 | 4 | Landscape features | Are the pflacco features stable and affordable? | 2 | 3 to 5 days (done) |
-| 5 | Performance dataset | How does each candidate do on each problem? | 3, 4 | about 2 weeks, mostly compute |
+| 5 | Performance dataset | How does each candidate do on each problem? | 3, 4 | about 2 weeks, mostly compute (done) |
 | 6 | Baselines | What is the bar to beat? | 5 | 2 to 3 days |
 | 7 | Surrogate and meta-learner | How well does the meta-learner choose on problems it has not seen? | 5, 6 | 1 to 2 weeks |
 | 8 | LLM recommender | How well does the LLM choose from features alone? | 4, 6 | 1 to 2 weeks |
@@ -269,8 +269,9 @@ Tasks:
    5 or 10 MA-BBOB test problems per family are run. Done 2026-12-18: 10.
 6. Build the test set the same way, straight after, then leave it unopened
    until Phase 10. Split over four computers like the training (2026-12-18).
+   Done 2026-12-21: all 2,185,920 runs, none failed, only counted.
 7. Integrity checks: no missing cells, every failure recorded, seeds as
-   rule 9 says.
+   rule 9 says. Done 2026-12-21, for both sets.
 
 Outputs: `results/phase5/performance_train.csv`,
 `results/phase5/performance_test.csv` and the BBOB test set's, an integrity

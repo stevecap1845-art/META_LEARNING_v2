@@ -3,9 +3,10 @@
 Plan: [../planning/phase5/phase5_plan.md](../planning/phase5/phase5_plan.md).
 Rules: [../planning/phase1/rules.md](../planning/phase1/rules.md).
 Results: [`results/phase5/`](../../results/phase5/).
-Status: the code is written and tested on the branch `phase5-performance`
-(cut from `main` at `a23b87a`), not yet committed. The trial, the training
-runs and the test runs are the owner's to run (§4).
+Status: closed on 2026-12-21. The work was done on the branch
+`phase5-performance` (cut from `main` at `a23b87a`) and merged into `main`.
+The trial, the training runs and the test runs were run by the owner (§3,
+§4).
 
 ## 1. Timeline
 
@@ -22,23 +23,27 @@ runs and the test runs are the owner's to run (§4).
 | 2026-12-18 | The power check (rule 17), its method approved by the owner (the 45 pairs among the 10 best candidates stand in for the two methods; the median pair's power decides): median power 0.009 with 5 MA-BBOB test problems per family and dimension, below 80%, so all 10 are run, 720 problems with the 72 BBOB ones (§3; `rules.md`, dated entry). 171 tests pass |
 | 2026-12-18 | The owner weighed 15 test problems per family against 10 and kept 10. With the same 0.25 in every family, 15 would raise the weakest pair's power from about 0.91 to 0.98, but it would need 360 new test problems with new seeds and features, a change to rules 6 and 17, and about 45% more test runs, and it does nothing for the spread between families |
 | 2026-12-18 | At the owner's request, the test runs are split over the four computers like the training runs: `test --part K` runs every fourth problem of each test file (180 MA-BBOB and 18 BBOB problems with 10 per family), each set into a run file of its own, and logs the power check's setting and the part's problem counts; the report puts the parts together and still shows counts and failures only (§2, §4). The rebuilt training report came out byte for byte the same |
+| 2026-12-18 to 2026-12-20 | The test runs, by the owner, each part on the computer that ran the same training part (§3) |
+| 2026-12-21 | The combined test report: all 2,185,920 test runs present once (1,987,200 MA-BBOB and 198,720 BBOB), none failed; counts and failures only, no test result opened. The four logs show no slowdown and no stopped worker. 173 tests pass; every item of the plan's "Done when" holds (§5) |
+| 2026-12-21 | At the owner's request, the training results in the trial report's form: `training_results.txt`, written by `phase5_report.py train` next to the other training reports (§2). It opens with the results at a glance and then gives each problem with every algorithm's f; no features. The trial report and the three training files it rebuilds came out byte for byte the same. 177 tests pass |
+| 2026-12-21 | Phase 5 closed: committed, merged into `main` and pushed, with the owner's approval (§5) |
 
 ## 2. Code written, 2026-12-07
 
 | File | What it does |
 |---|---|
 | `scripts/phase5_runs.py` | `trial`, `check`, `train --part K` and `test --part K`. The test runs are split the same way (the owner's request of 2026-12-18): part K is every fourth problem of each test file, written to `runs_test_partK.csv` (MA-BBOB, the problems the power check sets) and `runs_test_bbob_partK.csv`, its log giving the power check's setting and the part's problem counts. The training runs are split into four parts, one per computer (the owner's request of 2026-12-08): part K is every fourth training problem, 360 problems with 120 in each dimension and 5 of each family's 20, all candidates and 30 runs each, in `runs_train_partK.csv`; part 1 holds the trial's 6 problems. `check` runs run 0 of every candidate on trial problems 252 and 1212 in a temporary folder, says whether all 184 runs equal the trial's in every value but the time, and how long a part would take on that computer. `check`, `train` and `test` use all logical processors but one unless `--workers` says otherwise; every job logs the computer, its processor, memory, power plan and package versions (advising High performance if the plan is Balanced or Power saver), and each progress line says how long the runs take against the session's first runs of the same candidate and dimension, with a warning from 1.3 times as long. Each run is written to its file as soon as it ends, and the file is forced onto the disk every minute. A restart removes a half-written last line and any zero bytes a power cut left, checks every row already written (problem, candidate, run, seed, budget, no run twice) and runs only the rest. Runs go in rounds (run 0 of everything, then run 1, ...), d = 20 first within a round. A run that kills its worker process is run again alone, and recorded as a failure (rule 12) if it kills that one too; three such runs in a row stop the job. The first run of every job goes alone, so a broken set-up records nothing. The job keeps the computer awake, turns off the console's QuickEdit mode (a click in the window would pause it), asks Windows to run every process, the main one and each worker, at full speed even when its window is not in front (the owner's go-ahead of 2026-12-08; without it Windows 11 moves background runs to the slow cores, §3), renews its worker processes every 50,000 runs, and logs its progress to the screen and a `.log` file. Each worker quits as soon as the main process is gone, so a job killed from outside leaves no workers behind |
-| `scripts/phase5_report.py` | `trial`: the trial's report: each problem (makeup, formula, optimum, seeds), then every algorithm's f, the best value each run found, in each of its runs, with its median f, failures and seconds per run, algorithms in order of their median f, a tie going to the lower mean f, a failed run counting as the worst f on the problem (rule 12); no features (the owner's request of 2026-12-07). Below each problem, the best algorithm, those level on both sharing the place, and the next one (the owner's request of 2026-12-08). Then the checks and the speed with 15 and 23 workers, with the training time worked out from it. `train`: reads the four parts' run files found in `results/phase5/` together, flags a run found in another part's file, and writes `integrity_train.txt` (with each part's count), `performance_train.csv` and `training_report.txt`, which gives each training problem, its 32 kept features and then every candidate's results on it, ranked, problem after problem; `train --part K` does the same for one part, in files ending in `_partK`, on the computer that runs it. It can be run during the training runs to see the results so far. `test`: the four parts' test run files together, counts and failures only with each part's count, and the score tables `performance_test.csv` and `performance_test_bbob.csv`, unopened until Phase 10; `test --part K` writes only `integrity_test_partK.txt`, on the computer that runs the part |
+| `scripts/phase5_report.py` | `trial`: the trial's report: each problem (makeup, formula, optimum, seeds), then every algorithm's f, the best value each run found, in each of its runs, with its median f, failures and seconds per run, algorithms in order of their median f, a tie going to the lower mean f, a failed run counting as the worst f on the problem (rule 12); no features (the owner's request of 2026-12-07). Below each problem, the best algorithm, those level on both sharing the place, and the next one (the owner's request of 2026-12-08). Then the checks and the speed with 15 and 23 workers, with the training time worked out from it. `train`: reads the four parts' run files found in `results/phase5/` together, flags a run found in another part's file, and writes `integrity_train.txt` (with each part's count), `performance_train.csv`, `training_report.txt`, which gives each training problem, its 32 kept features and then every candidate's results on it, ranked, problem after problem, and `training_results.txt` (the owner's request of 2026-12-21), the results in the trial report's form: first the results at a glance (how often the optimum was reached, how often the best place is shared, which algorithms are best on how many problems, every algorithm's average place, the best average place in each family and dimension), then each problem with every algorithm's median, best and worst f, runs at f_opt, failures and seconds per run, by the trial report's order and best rule, no features; `train --part K` does the same for one part, in files ending in `_partK`, on the computer that runs it. It can be run during the training runs to see the results so far. `test`: the four parts' test run files together, counts and failures only with each part's count, and the score tables `performance_test.csv` and `performance_test_bbob.csv`, unopened until Phase 10; `test --part K` writes only `integrity_test_partK.txt`, on the computer that runs the part |
 | `scripts/phase4_problem_report.py` | split into `describe(row)`, which Phase 5's report reuses, and the rest; its own reports come out unchanged, byte for byte |
 | `scripts/phase5_power_check.py` | rule 17, written 2026-12-18 once the owner had approved its method: from `performance_train.csv`, the power of rule 14's test with 5 and with 10 MA-BBOB test problems per family and dimension, the 45 pairs among the 10 best candidates standing in for the two methods (their spread between families and between problems kept, the family parts shifted to a median of 0.25, 2,000 simulated test sets per pair, seed 17). Writes `power_check.txt`, with the same power for a difference equal in every family as context, and `power_check.json`, whose `per_family` the test runs read |
-| `tests/test_phase5.py` | 31 tests. Two of 2026-12-18 cover the split test runs: the four test parts together are every test problem once, each balanced by dimension; the test report, of one part and of all four, shows counts and failures only and writes the score tables only with the four parts together. `train` and `test` refuse to start without a part. Five more, of 2026-12-18, check the power check on made-up differences (no noise: always found; much noise: seldom; 10 problems finding more than 5; a spread between families that more problems cannot overcome) and run it on a copy of the real table. Of the others, two were added with the trial report's new layout (every run's f printed as the run file holds it, no features, "-" for runs not done; the best algorithm below each problem, checked with a tie and with failed runs), one with the full-speed request (Windows reports it in force in every worker of the runner, and not in a worker left to it) and seven with the four parts (the parts together are the 1,440 problems once, each balanced, the trial's problems in part 1; `train` refusing to start without a part; the slowdown measure and its warning; the check finding any changed value but not a changed time; part files read together, a run in another part's file flagged; one part's report end to end): the order of the jobs and the training layout's 3,974,400 runs; the row checks (seed, budget, a run twice); the trial's problems; repairing a half-written line and zero bytes; every run once with its seed and budget; a finished job running nothing more; resuming after a cut line and zero bytes with the same results; a run written twice stopping the resume; a run that kills its worker recorded as a failure; the test runs refusing to start without the power check; the scores of rules 11 and 12 against `aad.scoring`; the report's order (problem, features, results); the integrity counts; the ranks |
+| `tests/test_phase5.py` | 35 tests. Four of 2026-12-21 cover `training_results.txt`: shared places for algorithms level in median and mean f; every algorithm's median, best and worst f as the run file holds them; the summary's counts; and the trial report, rebuilt from its run file, byte for byte as committed. Two of 2026-12-18 cover the split test runs: the four test parts together are every test problem once, each balanced by dimension; the test report, of one part and of all four, shows counts and failures only and writes the score tables only with the four parts together. `train` and `test` refuse to start without a part. Five more, of 2026-12-18, check the power check on made-up differences (no noise: always found; much noise: seldom; 10 problems finding more than 5; a spread between families that more problems cannot overcome) and run it on a copy of the real table. Of the others, two were added with the trial report's new layout (every run's f printed as the run file holds it, no features, "-" for runs not done; the best algorithm below each problem, checked with a tie and with failed runs), one with the full-speed request (Windows reports it in force in every worker of the runner, and not in a worker left to it) and seven with the four parts (the parts together are the 1,440 problems once, each balanced, the trial's problems in part 1; `train` refusing to start without a part; the slowdown measure and its warning; the check finding any changed value but not a changed time; part files read together, a run in another part's file flagged; one part's report end to end): the order of the jobs and the training layout's 3,974,400 runs; the row checks (seed, budget, a run twice); the trial's problems; repairing a half-written line and zero bytes; every run once with its seed and budget; a finished job running nothing more; resuming after a cut line and zero bytes with the same results; a run written twice stopping the resume; a run that kills its worker recorded as a failure; the test runs refusing to start without the power check; the scores of rules 11 and 12 against `aad.scoring`; the report's order (problem, features, results); the integrity counts; the ranks |
 | `.gitignore` | `results/phase5/runs_*.csv` and `results/phase5/*.log` stay out of git |
 
 ## 3. Checks, 2026-12-07
 
 All in a scratch folder, never in `results/phase5/`:
 
-- The 31 tests pass, and so does the whole suite (173 tests, 2026-12-18).
+- The 35 tests pass, and so does the whole suite (177 tests, 2026-12-21).
 - A hard kill: a job of 80 runs was killed with no warning, like a power cut
   for the program, once 21 of its runs were written; the file still ended on
   a full line. The same command then wrote the other 59. Every run was in the
@@ -134,6 +139,31 @@ The power check (rule 17), 2026-12-18 (`results/phase5/power_check.txt`):
   (all 45, the lowest 0.901). Either way the answer is 10. Rule 14's test may
   miss a difference that varies between families as much as two fixed
   candidates do, whatever the test size; the write-up reports this.
+
+The test runs, 2026-12-18 to 2026-12-20, from the four parts' logs and the
+combined test report; no test result was opened:
+
+| Part | Computer (as logged) | Ran | Hours of running |
+|---|---|---|---|
+| 1 | DESKTOP-83MS62K | 2026-12-18 17:19 to 2026-12-20 11:26, stopped by Ctrl+C after 7 minutes and carried on 10 minutes later | 42.0 |
+| 2 | DESKTOP-9VD6OI0 | 2026-12-18 17:39 to 2026-12-20 11:08 | 41.5 |
+| 3 | Administrator | 2026-12-18 17:48 to 2026-12-20 11:29 | 41.7 |
+| 4 | Administrator | 2026-12-18 17:51 to 2026-12-20 11:06 | 41.2 |
+
+- Each part ran on the computer that ran the same training part, once its
+  two scripts and `power_check.json` were brought up to date. On part 2's
+  computer a SHA-256 fingerprint of the `aad` code, the two scripts, the
+  three problem files and `power_check.json` matched this computer's.
+- Each log gives the power check's setting (10 per family) and the part's
+  180 MA-BBOB and 18 BBOB test problems; the MA-BBOB runs took about 39.5
+  hours of each part and the BBOB runs about 2.
+- No slowdown warning: the runs took at most 1.03 times as long as at their
+  session's start, and no worker process stopped.
+- The combined test report (`phase5_report.py test`, 2026-12-21): 1,987,200
+  MA-BBOB and 198,720 BBOB test runs present once, 496,800 and 49,680 in
+  each part's files, none failed (rule 12). The score tables
+  `performance_test.csv` and `performance_test_bbob.csv` are written and
+  stay unopened until Phase 10.
 
 ## 4. How to run Phase 5
 
@@ -252,3 +282,36 @@ After a power cut or a closed window, also run the same command again.
       both sets. It also writes the score tables, `performance_test.csv` and
       `performance_test_bbob.csv`, which stay unopened until Phase 10. Copy
       the eight run files to your backup place.
+
+## 5. Closing, 2026-12-21
+
+With the owner's approval the work was committed on the branch, merged into
+`main` and pushed, which closed Phase 5. Every item under the plan's "Done
+when" holds:
+
+- Rule 8 was in `rules.md` before any Phase 5 run (2026-12-07), and rule 17
+  before any test run (2026-12-18).
+- The owner saw the trial's report before the training runs.
+- Every candidate × training problem × run is present exactly once, at its
+  exact budget and with the seed of rule 9: 3,974,400 runs, none failed.
+- The same holds for the 720 MA-BBOB and 72 BBOB test problems the power
+  check set: 2,185,920 runs, none failed. Their results have only been
+  counted.
+- The score tables are written: `performance_train.csv`, and the sealed
+  `performance_test.csv` and `performance_test_bbob.csv`; and the training
+  results can be read problem by problem in `training_results.txt`.
+- The raw runs are on this computer, outside git, and the owner keeps the
+  backup copy (decision 3).
+- 177 tests pass.
+
+For the write-up: the runs were split over four computers of one model, by
+problem, each computer first shown to give the trial's results exactly; the
+time per run therefore comes from four computers. And, from rule 17's dated
+entry, rule 14's test may miss a difference that varies between families as
+much as two fixed candidates do.
+
+Still open: the treatment of a missing feature (problem 163's level-set
+features), before Phase 7 trains anything; the SBS's own runs at the full
+budget (rule 4), in Phase 6; and, optional, f values next to the scores in
+`performance_train.csv` (the other report choice of 2026-12-07; the training
+results in the trial report's form are in `training_results.txt`).

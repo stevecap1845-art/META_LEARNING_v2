@@ -29,7 +29,9 @@ training and the test problems are made, in separate files, with their
 features, and 32 of the 55 features are kept. Phase 5's runner, reports and
 trial are done: the trial's 5,520 runs all check out, and the training runs,
 split over four computers, are done and checked (2026-12-18). The power
-check set 10 test problems per family; the test runs come next. The work is a thesis with a
+check set 10 test problems per family, and the test runs are done and
+checked too, their results sealed until Phase 10; Phase 5 was closed on
+2026-12-21. The work is a thesis with a
 paper drawn from it, to be finished in under 3 months.
 
 ## Done
@@ -69,6 +71,9 @@ paper drawn from it, to be finished in under 3 months.
 | 2026-12-12 to 2026-12-18 | Phase 5 training runs, run by you on four computers other than this one, about 3.3 days each with no slowdown: all 3,974,400 runs present once, none failed, and the trial's 5,520 runs identical in part 1's. The score table (`performance_train.csv`) and the problem-by-problem report are written | [context/phase5_context.md §3](context/phase5_context.md#3-checks-2026-12-07), `results/phase5/` |
 | 2026-12-18 | Rule 17, the power check, decided and applied with the method you approved: the median power with 5 MA-BBOB test problems per family is 0.009, below 80%, so all 10 are run (720 problems, with the 72 BBOB ones). Two fixed candidates differ so much between families that rule 14's test may miss a difference of 0.25 that varies that much, whatever the test size; the write-up reports this. 171 tests pass | `results/phase5/power_check.txt`, `rules.md` dated entry |
 | 2026-12-18 | You kept 10 test problems per family after weighing 15, and asked for the test runs to be split over the four computers like the training: `test --part K`, every fourth problem of each test file (180 MA-BBOB and 18 BBOB problems a part, about 2 days); the test report puts the parts together and still shows counts and failures only. The training report, rebuilt, came out byte for byte the same | [context/phase5_context.md §4](context/phase5_context.md#4-how-to-run-phase-5) |
+| 2026-12-18 to 2026-12-21 | Phase 5 test runs, run by you on the same four computers, about 1.75 days each with no slowdown: all 2,185,920 test runs present once (720 MA-BBOB and 72 BBOB problems), none failed; only counted, with the sealed score tables written. Every item of the plan's "Done when" holds; 173 tests pass | [context/phase5_context.md §5](context/phase5_context.md#5-closing-2026-12-21) |
+| 2026-12-21 | At your request, the training results to read in the trial report's form, `results/phase5/training_results.txt`: the results at a glance (CMAES has the best average place, 8.4 of 92; the best place is held by one algorithm on 1,089 of the 1,440 problems), then every problem with every algorithm's f. 177 tests pass | `results/phase5/training_results.txt` |
+| 2026-12-21 | Phase 5 closed: committed, merged into `main` and pushed | [context/phase5_context.md §5](context/phase5_context.md#5-closing-2026-12-21) |
 
 ## Waiting on you
 
@@ -84,17 +89,13 @@ dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
 
 ## Next steps
 
-1. Phase 5, performance dataset
-   ([planning/phase5/phase5_plan.md](planning/phase5/phase5_plan.md)): the
-   training runs are done and checked, and the power check set 10 MA-BBOB
-   test problems per family. Next, you copy the two updated scripts and
-   `power_check.json` to the four computers, run `check` on each and start
-   the four test parts (`test --part K`, about 2 days); then the eight test
-   run files come to this computer for the combined test report (counts and
-   failures only), and Phase 5 closes. Keep a backup of the four
-   `runs_train_part*.csv` files.
+1. Phase 6, baselines ([planning/project_plan.md](planning/project_plan.md)):
+   draft its plan first. It picks the SBS from the training scores, and the
+   SBS's own runs at the full budget (rule 4) follow.
 2. Before Phase 7 trains anything: how a missing feature is treated (problem
    163's level-set features).
+3. Keep the backup of Phase 5's run files (4 training, 4 MA-BBOB test and 4
+   BBOB test files, and their logs), which are not in git.
 
 ## Known problems in this code
 

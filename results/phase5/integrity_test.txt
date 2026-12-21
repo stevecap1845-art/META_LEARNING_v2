@@ -1,0 +1,21 @@
+Phase 5: integrity of the test runs (rules.md, rules 4, 8, 9 and 12). The test results stay
+unopened until Phase 10: counts and failures only, no score.
+
+MA-BBOB test, 10 per family, all 4 parts: 92 candidates x 720 problems x 30 runs = 1,987,200 runs expected
+  present once: 1,987,200; more than once: 0; missing: 0
+  part 1, runs_test_part1.csv: 496,800 of 496,800 runs
+  part 2, runs_test_part2.csv: 496,800 of 496,800 runs
+  part 3, runs_test_part3.csv: 496,800 of 496,800 runs
+  part 4, runs_test_part4.csv: 496,800 of 496,800 runs
+  failed runs (rule 12): 0
+  verdict: complete, and every run checks out
+
+BBOB test, instance 2, all 4 parts: 92 candidates x 72 problems x 30 runs = 198,720 runs expected
+  present once: 198,720; more than once: 0; missing: 0
+  part 1, runs_test_bbob_part1.csv: 49,680 of 49,680 runs
+  part 2, runs_test_bbob_part2.csv: 49,680 of 49,680 runs
+  part 3, runs_test_bbob_part3.csv: 49,680 of 49,680 runs
+  part 4, runs_test_bbob_part4.csv: 49,680 of 49,680 runs
+  failed runs (rule 12): 0
+  verdict: complete, and every run checks out
+

@@ -17,9 +17,13 @@ runs_train_part4.csv, the ones found in results/phase5: integrity_train.txt
 and the trial's runs repeated identically), performance_train.csv (each
 candidate's score on each problem) and training_report.txt: each training
 problem with its features, then the results of every candidate on it,
-problem after problem. With --part, the same for one part, in files ending
-in _partK, as on the computer that runs that part. It may be run while the
-training runs go, to see the results so far.
+problem after problem; and training_results.txt, the results in the trial
+report's form: a summary (the optimum reached, the best algorithms, every
+algorithm's average place, the best in each family and dimension), then each
+problem and every algorithm's f (median, best and worst run, runs at f_opt),
+with the best algorithm, no features. With --part, the same for one part, in
+files ending in _partK, as on the computer that runs that part. It may be
+run while the training runs go, to see the results so far.
 test: the test runs of the four parts (runs_test_partK.csv and
 runs_test_bbob_partK.csv), the ones found in results/phase5:
 integrity_test.txt, with each part's count, and the score tables
@@ -51,7 +55,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from aad.candidates import CANDIDATES  # noqa: E402
 from aad.seeds import run_seed  # noqa: E402
-from phase4_problem_report import describe  # noqa: E402
+from phase4_problem_report import NAMES, describe  # noqa: E402
 from phase5_runs import (FIELDS, OUT_DIR, P4_DIR, PARTS, RUNS, TRIAL_PARTS, budget, part_of,  # noqa: E402
                          part_path, power_check, read_rows, test_sets, train_path, trial_rows)
 
@@ -246,6 +250,66 @@ def how_it_did(runs, k, i, median):
     return words + (f", {fails} failed" if fails else "")
 
 
+def f_order(runs, k):
+    """The algorithms' f on problem *k*, ready to be ordered: (every run's f,
+    a failed run counted as the worst f of any run on the problem (rule 12)
+    and NaN for a run not done; each algorithm's median and mean of those;
+    the algorithms in order of median f, lowest first, a tie going to the
+    lower mean f, those with no run last)."""
+    present = runs.count[:, k, :] > 0
+    ok = present & ~runs.failed[:, k, :]
+    f = runs.best_fitness[:, k, :]
+    counted = np.where(present & runs.failed[:, k, :], f[ok].max() if ok.any() else np.nan, f)[:, runs.runs]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # algorithms with no run yet
+        medians, means = np.nanmedian(counted, axis=1), np.nanmean(counted, axis=1)
+    order = sorted(range(len(CANDIDATES)),
+                   key=lambda i: (1, 0.0, 0.0, i) if math.isnan(medians[i]) else (0, medians[i], means[i], i))
+    return counted, medians, means, order
+
+
+def best_of(order, medians, means):
+    """(the algorithms with a result, in order; the best: those level with
+    the first in both median and mean f)."""
+    ranked = [i for i in order if not math.isnan(medians[i])]
+    if not ranked:
+        return [], []
+    top = ranked[0]
+    return ranked, [i for i in ranked if (medians[i], means[i]) == (medians[top], means[top])]
+
+
+def best_lines(runs, k, medians, means, order):
+    """The best algorithm on problem *k*, those level with it sharing the
+    place, and the next one, in words."""
+    ranked, tied = best_of(order, medians, means)
+    if not ranked:
+        return []
+    top = ranked[0]
+    words = how_it_did(runs, k, top, medians[top])
+    best = (f"best    : {CANDIDATES[top].id}, {words}" if len(tied) == 1 else
+            f"best    : {len(tied)} algorithms tie, each with {words}: " + ", ".join(CANDIDATES[i].id for i in tied))
+    lines = textwrap.wrap(best, 120, subsequent_indent=" " * 10, break_long_words=False, break_on_hyphens=False)
+    if len(ranked) > len(tied):
+        nxt = ranked[len(tied)]
+        lines.append(f"next    : {CANDIDATES[nxt].id}, {how_it_did(runs, k, nxt, medians[nxt])}")
+    return lines
+
+
+def places(ranked, medians, means):
+    """Each algorithm's place on one problem, 1 = best, from *ranked* (the
+    algorithms in order); those level in median and mean f share the average
+    of their places."""
+    out, j = {}, 0
+    while j < len(ranked):
+        g, level = j, (medians[ranked[j]], means[ranked[j]])
+        while g + 1 < len(ranked) and (medians[ranked[g + 1]], means[ranked[g + 1]]) == level:
+            g += 1
+        for i in ranked[j:g + 1]:
+            out[i] = (j + g) / 2 + 1
+        j = g + 1
+    return out
+
+
 def run_f_lines(runs, table, k):
     """Every run's f on problem *k*: one line per algorithm with the best f
     each of its runs found, in order of their median f, lowest first, a tie
@@ -256,12 +320,7 @@ def run_f_lines(runs, table, k):
     present = runs.count[:, k, :] > 0
     ok = present & ~runs.failed[:, k, :]
     f = runs.best_fitness[:, k, :]
-    counted = np.where(present & runs.failed[:, k, :], f[ok].max() if ok.any() else np.nan, f)[:, runs.runs]
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)  # algorithms with no run yet
-        medians, means = np.nanmedian(counted, axis=1), np.nanmean(counted, axis=1)
-    order = sorted(range(len(CANDIDATES)),
-                   key=lambda i: (1, 0.0, 0.0, i) if math.isnan(medians[i]) else (0, medians[i], means[i], i))
+    _, medians, means, order = f_order(runs, k)
     lines = [f"results : f, the best value each run found within {budget(row['dimension']):,} evaluations "
              f"(B - S = 1,950 x d); lower is better"]
     if ok.any():
@@ -280,32 +339,137 @@ def run_f_lines(runs, table, k):
         median = "-" if math.isnan(medians[i]) else f"{medians[i]:.4e}"
         lines.append(f"  {CANDIDATES[i].id:{NAME_WIDTH}s}" + "".join(cells)
                      + f"{median:>11} {int(table['failures'][i, k]):>5} {fmt(table['seconds'][i, k], 6, 2)}")
-    ranked = [i for i in order if not math.isnan(medians[i])]
-    if ranked:
-        top = ranked[0]
-        tied = [i for i in ranked if (medians[i], means[i]) == (medians[top], means[top])]
-        words = how_it_did(runs, k, top, medians[top])
-        best = (f"best    : {CANDIDATES[top].id}, {words}" if len(tied) == 1 else
-                f"best    : {len(tied)} algorithms tie, each with {words}: "
-                + ", ".join(CANDIDATES[i].id for i in tied))
-        lines += textwrap.wrap(best, 120, subsequent_indent=" " * 10, break_long_words=False,
-                               break_on_hyphens=False)
-        if len(ranked) > len(tied):
-            nxt = ranked[len(tied)]
-            lines.append(f"next    : {CANDIDATES[nxt].id}, {how_it_did(runs, k, nxt, medians[nxt])}")
-    return lines
+    return lines + best_lines(runs, k, medians, means, order)
 
 
-def trial_problem_lines(runs, table):
-    """The trial report's body: each problem (its makeup, formula, optimum
-    and seeds), then every algorithm's f in every run; no features."""
+def summary_f_lines(runs, table, k):
+    """Problem *k*'s results in f, one line per algorithm: the median, best
+    and worst f of its runs, how many reached f_opt, its failed runs and
+    seconds per run, in the order of f_order; then the best algorithm and
+    the next one. An algorithm with no run yet shows "-"."""
+    row = runs.rows[k]
+    f_opt = float(row["f_opt"])
+    ok = (runs.count[:, k, :] > 0) & ~runs.failed[:, k, :]
+    f = runs.best_fitness[:, k, :]
+    counted, medians, means, order = f_order(runs, k)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # algorithms with no run yet
+        best, worst = np.nanmin(counted, axis=1), np.nanmax(counted, axis=1)
+    at_opt = (ok[:, runs.runs] & (f[:, runs.runs] == f_opt)).sum(axis=1)
+    lines = [f"results : f over the {len(runs.runs)} runs, each within {budget(row['dimension']):,} evaluations "
+             f"(B - S = 1,950 x d); lower is better"]
+    if ok.any():
+        i, r = np.unravel_index(int(np.nanargmin(np.where(ok, f, np.nan))), f.shape)
+        lines.append(f"          lowest f in any run: {f[i, r]:.4e} ({CANDIDATES[i].id}, run {r}); f_opt = {f_opt:.4e}")
+    lines.append(f"  {'algorithm':{NAME_WIDTH}s} {'median f':>11} {'best f':>11} {'worst f':>11} {'at f_opt':>9} "
+                 f"{'fails':>5} {'s/run':>6}")
+    for i in order:
+        if math.isnan(medians[i]):
+            values = "".join(f"{'-':>12}" for _ in range(3)) + f"{'-':>10}"
+        else:
+            values = f" {medians[i]:11.4e} {best[i]:11.4e} {worst[i]:11.4e} {int(at_opt[i]):>9}"
+        lines.append(f"  {CANDIDATES[i].id:{NAME_WIDTH}s}{values} {int(table['failures'][i, k]):>5} "
+                     f"{fmt(table['seconds'][i, k], 6, 2)}")
+    return lines + best_lines(runs, k, medians, means, order)
+
+
+def problem_f_lines(runs, table, results):
+    """Each problem (its makeup, formula, optimum and seeds), then its results
+    as *results*(runs, table, k) gives them; no features."""
     lines = []
     for k, row in enumerate(runs.rows):
         index = int(row["index"])
         describe_lines = [line for line in describe(row) if not line.startswith("seeds")]
         seeds = f"seeds   : problem {int(row['seed']):,}; runs {run_seed(index, runs.runs[0]):,} to " \
                 f"{run_seed(index, runs.runs[-1]):,} (run r has seed {run_seed(index, 0):,} + r)"
-        lines += describe_lines + [seeds] + run_f_lines(runs, table, k) + [""]
+        lines += describe_lines + [seeds] + results(runs, table, k) + [""]
+    return lines
+
+
+def trial_problem_lines(runs, table):
+    """The trial report's body: each problem, then every algorithm's f in
+    every run; no features."""
+    return problem_f_lines(runs, table, run_f_lines)
+
+
+def summary_lines(runs):
+    """The training results at a glance, by the order and the best rule of
+    the problem blocks: how often the optimum was reached, which algorithms
+    are best on how many problems, every algorithm's average place, and the
+    algorithm with the best average place in each family and dimension."""
+    dims = ("5", "10", "20")
+    n = len(CANDIDATES)
+    wins, alone = np.zeros((n, 4), int), np.zeros(n, int)       # columns: all, d = 5, 10, 20
+    place_sum, place_n = np.zeros((n, 4)), np.zeros((n, 4))
+    cell_sum, cell_n = collections.defaultdict(lambda: np.zeros(n)), collections.defaultdict(lambda: np.zeros(n))
+    solved, unreached, shared = collections.Counter(), collections.Counter(), []
+    for k, row in enumerate(runs.rows):
+        d = row["dimension"]
+        slot = 1 + dims.index(d)
+        _, medians, means, order = f_order(runs, k)
+        ranked, tied = best_of(order, medians, means)
+        if not ranked:
+            continue
+        for i in tied:
+            wins[i, 0] += 1
+            wins[i, slot] += 1
+        if len(tied) == 1:
+            alone[tied[0]] += 1
+        shared.append(len(tied))
+        cell = (int(row["family"]), d)
+        for i, p in places(ranked, medians, means).items():
+            place_sum[i, [0, slot]] += p
+            place_n[i, [0, slot]] += 1
+            cell_sum[cell][i] += p
+            cell_n[cell][i] += 1
+        present = (runs.count[:, k, :] > 0)[:, runs.runs]
+        at_opt = present & ~runs.failed[:, k, runs.runs] & (runs.best_fitness[:, k, runs.runs] == float(row["f_opt"]))
+        top = ranked[0]  # f_opt in every run it has, none failed
+        solved[d] += bool(present[top].any() and (at_opt[top] == present[top]).all())
+        unreached[d] += not at_opt.any()
+    total = len(runs.rows)
+    by_dim = lambda counts: ", ".join(f"d = {d}: {counts[d]:,}" for d in dims)  # noqa: E731
+    lines = ["The results at a glance", "",
+             f"The optimum: on {sum(solved.values()):,} of the {total:,} problems the best algorithm reached f_opt in "
+             f"all its runs ({by_dim(solved)});",
+             f"on {sum(unreached.values()):,} no run of any algorithm reached it ({by_dim(unreached)}).",
+             f"{int((wins[:, 0] > 0).sum())} of the {n} algorithms are best, alone or level with others, on at least "
+             "one problem.",
+             f"The best place is held by one algorithm on {sum(s == 1 for s in shared):,} problems, shared by 2 to "
+             f"{n // 2} on {sum(1 < s <= n // 2 for s in shared):,}, and by more than half of the {n} on "
+             f"{sum(s > n // 2 for s in shared):,}",
+             "(easy problems, where nearly all reach f_opt in every run). A shared place counts for each algorithm "
+             "in it, so weak",
+             "algorithms appear below too; the alone column counts only the problems where an algorithm is the "
+             "only best.", "",
+             "Best on how many problems (with others level with it, or alone):",
+             f"  {'algorithm':{NAME_WIDTH}s} {'best on':>8} {'alone':>6} {'d = 5':>7} {'d = 10':>7} {'d = 20':>7}"]
+    for i in sorted(np.flatnonzero(wins[:, 0]), key=lambda i: (-wins[i, 0], -alone[i], i)):
+        lines.append(f"  {CANDIDATES[i].id:{NAME_WIDTH}s} {wins[i, 0]:>8,} {alone[i]:>6,} "
+                     + " ".join(f"{wins[i, s]:>7,}" for s in (1, 2, 3)))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        average = place_sum / place_n
+    lines += ["", f"Average place over the problems (1 = best of all {n}; algorithms level in median and mean f "
+                  "share their places):",
+              f"  {'rank':>4}  {'algorithm':{NAME_WIDTH}s} {'all':>7} {'d = 5':>7} {'d = 10':>7} {'d = 20':>7}"]
+    by_place = sorted(range(n), key=lambda i: (math.isnan(average[i, 0]), average[i, 0], i))
+    for rank, i in enumerate(by_place, 1):
+        lines.append(f"  {rank:>4}  {CANDIDATES[i].id:{NAME_WIDTH}s} " + " ".join(fmt(average[i, s], 7, 2)
+                                                                             for s in range(4)))
+    cells = {}
+    for cell, total_place in cell_sum.items():
+        with np.errstate(invalid="ignore", divide="ignore"):
+            mean_place = np.where(cell_n[cell] > 0, total_place / cell_n[cell], np.inf)
+        best = int(np.argmin(mean_place))
+        cells[cell] = f"{CANDIDATES[best].id} ({mean_place[best]:.1f})"
+    width = max([len(c) for c in cells.values()] + [6])
+    families = sorted({cell[0] for cell in cells})
+    name_width = max(len(f"F{f} {NAMES[f]}") for f in families) if families else 6
+    lines += ["", "Best average place in each family and dimension (over its problems; the place in brackets):",
+              (f"  {'family':{name_width}s}  " + "  ".join(f"{'d = ' + d:{width}s}" for d in dims)).rstrip()]
+    for f in families:
+        lines.append(f"  {f'F{f} {NAMES[f]}':{name_width}s}  "
+                     + "  ".join(f"{cells.get((f, d), '-'):{width}s}" for d in dims).rstrip())
     return lines
 
 
@@ -495,8 +659,24 @@ def report_train(out_dir, part=None):
     lines += problem_report(runs, table, features, kept, "30 runs")
     with open(os.path.join(out_dir, f"training_report{suffix}.txt"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
+    results = ["Phase 5: the training results, problem by problem (rules.md, rules 8 and 12)"
+               + (f"; part {part} of {PARTS}" if part else ""),
+               f"All {len(CANDIDATES)} candidates on the training problems, {len(runs.runs)} runs each, at the budget "
+               "B - S = 1,950 x d.",
+               "f is the best fitness value a run found within its budget; f_opt is the problem's optimum value, so",
+               "f - f_opt is how far the run stayed from the optimum. Lower is better.",
+               "For each algorithm on a problem: the median f of its runs, its best and worst run, how many of its",
+               "runs reached f_opt (at f_opt), its failed runs and its seconds per run; a failed run counts as the",
+               "worst f of any run on the problem (rule 12). The algorithms are in order of their median f, lowest",
+               "first, a tie going to the lower mean f; the best is the first, and those level with it in both share",
+               "its place. Phase 6 picks the single best solver from the rule 11 scores in performance_train.csv,",
+               "which can order close algorithms differently.", ""] + checks + ["", ""]
+    results += summary_lines(runs) + ["", ""] + problem_f_lines(runs, table, summary_f_lines)
+    with open(os.path.join(out_dir, f"training_results{suffix}.txt"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(results) + "\n")
     print("\n".join(checks))
-    print(f"written: integrity_train{suffix}.txt, performance_train{suffix}.csv, training_report{suffix}.txt")
+    print(f"written: integrity_train{suffix}.txt, performance_train{suffix}.csv, training_report{suffix}.txt, "
+          f"training_results{suffix}.txt")
 
 
 def report_test(out_dir, part=None):

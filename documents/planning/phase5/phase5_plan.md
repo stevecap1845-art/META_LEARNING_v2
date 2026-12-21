@@ -195,6 +195,7 @@ the trial, the power check and the reports go into git.
 | `results/phase5/integrity_train.txt` | the checks of the training runs, and the trial's runs found identical in them | yes |
 | `results/phase5/performance_train.csv` | each candidate's score on each training problem (rule 11, failures as rule 12): mean of its runs, their standard deviation, best and worst run, the number of runs and failures, mean seconds; 132,480 rows | yes |
 | `results/phase5/training_report.txt` | each training problem, its features, then every candidate's results on it, problem after problem (about 15 MB) | yes |
+| `results/phase5/training_results.txt` | added 2026-12-21 at your request: the training results in the trial report's form, a summary first, then each problem with every algorithm's f (about 15 MB) | yes |
 | `results/phase5/power_check.txt`, `results/phase5/power_check.json` | the power check and its result, which the test runs read | yes |
 | `results/phase5/integrity_test.txt` | the checks of the test runs: counts and failures only | yes |
 | `results/phase5/performance_test.csv`, `results/phase5/performance_test_bbob.csv` | the score tables of the test problems, unopened until Phase 10 | yes |
@@ -234,7 +235,7 @@ The project plan named the score files `performance_train.json` and
 | Commit and push the `rules.md` entry, the project plan's changes and this plan | yes |
 | Write the code and tests, on the branch | done 2026-12-07 |
 | You run the trial; we look at its report and you choose the workers, then you start the training runs, which keep the computer busy for 8 to 11 days (about 3.5 on four computers, 2026-12-08) | yes |
-| Training runs done and checked: you decide the power check | yes |
-| You start the test runs, straight after your decision | no |
+| Training runs done and checked: you decide the power check | yes; done 2026-12-18 |
+| You start the test runs, straight after your decision | no; done 2026-12-18 to 2026-12-20, checked 2026-12-21 |
 | Many runs fail, or an integrity check fails | yes, only then |
-| Merge the branch into `main` and push | yes |
+| Merge the branch into `main` and push | yes; done 2026-12-21 |
