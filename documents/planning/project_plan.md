@@ -284,6 +284,9 @@ Done when: both sets are complete and pass the integrity checks.
 
 Set the bar the meta-learner and the LLM have to beat, on training data only.
 
+Plan: [phase6/phase6_plan.md](phase6/phase6_plan.md). It also runs the SBS's
+own runs at the full budget (rule 4), which Phase 5 left to it.
+
 Tasks:
 1. SBS: the single candidate that is best on average.
 2. VBS: the best candidate for each problem. It is the ceiling, and it is what
@@ -292,6 +295,9 @@ Tasks:
 4. The gap between SBS and VBS, overall, by family and by dimension. A small
    gap means there is little to win.
 5. Optionally, irace tuned on the training problems [lopezibanez2016irace].
+   Left out, the owner's decision of 2026-12-21: neither R nor irace is
+   installed, tuning would take days of runs, and no research question
+   needs it.
 
 Outputs: `results/phase6/baselines.json` and a short report.
 

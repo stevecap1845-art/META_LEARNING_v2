@@ -1,7 +1,7 @@
 # Current state of the work
 
 Update this file at the end of every working session.
-Last updated: 2026-12-18.
+Last updated: 2026-12-22.
 
 ## Summary
 
@@ -31,7 +31,10 @@ trial are done: the trial's 5,520 runs all check out, and the training runs,
 split over four computers, are done and checked (2026-12-18). The power
 check set 10 test problems per family, and the test runs are done and
 checked too, their results sealed until Phase 10; Phase 5 was closed on
-2026-12-21. The work is a thesis with a
+2026-12-21. Phase 6 was closed on 2026-12-22: CMAES is the single best
+solver of every fold, its own runs at the full budget are done and checked
+(the test results sealed), and on the training problems the gap between it
+and the best choice per problem is 0.513. The work is a thesis with a
 paper drawn from it, to be finished in under 3 months.
 
 ## Done
@@ -74,6 +77,10 @@ paper drawn from it, to be finished in under 3 months.
 | 2026-12-18 to 2026-12-21 | Phase 5 test runs, run by you on the same four computers, about 1.75 days each with no slowdown: all 2,185,920 test runs present once (720 MA-BBOB and 72 BBOB problems), none failed; only counted, with the sealed score tables written. Every item of the plan's "Done when" holds; 173 tests pass | [context/phase5_context.md §5](context/phase5_context.md#5-closing-2026-12-21) |
 | 2026-12-21 | At your request, the training results to read in the trial report's form, `results/phase5/training_results.txt`: the results at a glance (CMAES has the best average place, 8.4 of 92; the best place is held by one algorithm on 1,089 of the 1,440 problems), then every problem with every algorithm's f. 177 tests pass | `results/phase5/training_results.txt` |
 | 2026-12-21 | Phase 5 closed: committed, merged into `main` and pushed | [context/phase5_context.md §5](context/phase5_context.md#5-closing-2026-12-21) |
+| 2026-12-21 | Phase 6 plan drafted and decided, on the branch `phase6-baselines`: the SBS's runs at the full budget on the training and, kept sealed, the test problems now (about 5.5 hours on one computer); irace left out; a missing feature filled with the median of that feature over the training problems of the same dimension (rule 10, for problem 163) | [planning/phase6/phase6_plan.md](planning/phase6/phase6_plan.md), `rules.md` dated entry |
+| 2026-12-21 | Phase 6 code on the branch `phase6-baselines`, for you to run: the SBS's runs at the full budget (CMAES, the SBS of every fold) and the baselines' report; a sample at the full budget continues Phase 5's runs exactly (26 of 30 the same, 4 better, none worse); 10 tests, 187 in all, pass | [context/phase6_context.md](context/phase6_context.md) |
+| 2026-12-22 | Phase 6's SBS runs done by you on this computer (2026-12-21, 5.4 hours in one go) and checked: all 66,960 runs present once, no failure, the test runs counted only; each run at B carries on Phase 5's run (7,170 better, none worse). The report: with the SBS at B the gap is 0.513 (0.531 at B − S). The log's 12 slowdown warnings were false alarms | [context/phase6_context.md §5, §6](context/phase6_context.md#5-the-sbss-runs-2026-12-21-and-their-checks-2026-12-22) |
+| 2026-12-22 | Phase 6 closed: committed, merged into `main` and pushed | [context/phase6_context.md §7](context/phase6_context.md#7-closing-2026-12-22) |
 
 ## Waiting on you
 
@@ -89,13 +96,14 @@ dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
 
 ## Next steps
 
-1. Phase 6, baselines ([planning/project_plan.md](planning/project_plan.md)):
-   draft its plan first. It picks the SBS from the training scores, and the
-   SBS's own runs at the full budget (rule 4) follow.
-2. Before Phase 7 trains anything: how a missing feature is treated (problem
-   163's level-set features).
-3. Keep the backup of Phase 5's run files (4 training, 4 MA-BBOB test and 4
-   BBOB test files, and their logs), which are not in git.
+1. Phase 7, surrogate and meta-learner (RQ1,
+   [planning/project_plan.md](planning/project_plan.md#phase-7-surrogate-and-meta-learner-rq1)):
+   we draft its plan together. It is also where defects D8 and D9 get
+   fixed (below).
+2. Keep the backup of the run files, which are not in git: Phase 5's (4
+   training, 4 MA-BBOB test and 4 BBOB test files, and their logs) and
+   Phase 6's three (`runs_sbs_train.csv`, `runs_sbs_test.csv` and
+   `runs_sbs_test_bbob.csv`, about 28 MB) and its log.
 
 ## Known problems in this code
 

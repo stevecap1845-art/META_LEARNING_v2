@@ -95,6 +95,21 @@ kept out of git (Phase 5 plan, decision 3): keep a backup copy of them.
 | `phase5/integrity_test.txt`, `phase5/performance_test.csv`, `phase5/performance_test_bbob.csv` | the test runs' checks (counts and failures only, each part's count) and their score tables, unopened until Phase 10 | yes, 2026-12-21: complete, no failure | a few minutes |
 | `phase5/*.log` | each job's progress, as printed on the screen. Not in git | | |
 
+## Phase 6
+
+Written by `scripts/phase6_baselines.py`, which the owner runs
+(`documents/context/phase6_context.md` §4). The raw run files are kept out
+of git, like Phase 5's: keep a backup copy of them.
+
+| File | What it is | Current? | Cost to rebuild |
+|---|---|---|---|
+| `phase6/runs_sbs_train.csv` | the SBS's runs at the full budget B = 2,000 × d on the training problems: CMAES, the SBS of every fold, 1,440 problems × 30 runs. Not in git | yes, 2026-12-21, on this computer | 3.5 hours on one computer |
+| `phase6/runs_sbs_test.csv`, `phase6/runs_sbs_test_bbob.csv` | the same on the 720 MA-BBOB and 72 BBOB test problems, unopened until Phase 10. Not in git | yes, 2026-12-21, on this computer | 1.9 hours |
+| `phase6/integrity_sbs.txt` | the checks of the SBS's runs (the test runs counted only), and each SBS run at B against the same run at B − S in Phase 5 | yes, 2026-12-22: complete, no failure | a minute (`phase6_baselines.py report`) |
+| `phase6/performance_sbs_train.csv`, `phase6/performance_sbs_test.csv`, `phase6/performance_sbs_test_bbob.csv` | the SBS's score on each problem at B, one row per problem; the test tables unopened until Phase 10 | yes, 2026-12-22 | with the above |
+| `phase6/baselines.json`, `phase6/baselines_report.txt` | the SBS of each fold, the VBS, random choice and the gap between SBS and VBS, per problem and summed up overall, by fold, by dimension and by family | yes, 2026-12-22 | with the above |
+| `phase6/runs_sbs.log` | the job's progress, as printed on the screen. Not in git | | |
+
 ## Inherited (not evidence)
 
 | Folder | What it is |

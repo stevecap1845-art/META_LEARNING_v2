@@ -1,0 +1,83 @@
+Phase 6: the baselines, on the training problems (rules.md, rules 4, 7, 11 and 14)
+
+Scores are rule 11's: log10 of f - f_opt, floored at 1e-8, the mean over a candidate's 30 runs;
+lower is better, and -8 is the optimum. 0.25 is the smallest difference worth finding (rule 14),
+a factor of about 1.8 in the distance to the optimum.
+- SBS, the single best solver: for each fold, the candidate with the best mean score on the other
+  three folds' training problems (rule 7). It uses no features, so its own runs get the full budget
+  B = 2,000 x d (rule 4), with the same seeds as Phase 5's runs (rule 9).
+- VBS, the virtual best solver: the best candidate on each problem, the ceiling. Its runs are
+  Phase 5's, at B - S = 1,950 x d, as for any method that spends S = 50 x d evaluations on the
+  features.
+- Random choice: the mean score of all 92 candidates on a problem, what a random pick gets on
+  average; Phase 5's runs at B - S too, 2.5% fewer evaluations than a pick without features gets.
+- The gap: the SBS's score at B minus the VBS's, averaged over the problems. It is what the
+  meta-learner and the LLM try to close. The share of the gap a method closes is 1 for the VBS,
+  0 for the SBS, and below 0 for a method worse than the SBS.
+
+The SBS of each fold
+  fold 1 (F5, F6, F10, F12, F16, F20): CMAES
+  fold 2 (F1, F7, F13, F19, F21, F22): CMAES
+  fold 3 (F2, F4, F9, F11, F15, F23): CMAES
+  fold 4 (F3, F8, F14, F17, F18, F24): CMAES
+  over all 1,440 training problems, for description: CMAES
+
+Checks of the SBS's runs at B; on the test problems, counts and failures only (unopened until Phase 10)
+  Training problems (runs_sbs_train.csv): 1,440 problems x 30 runs = 43,200 runs of the SBS expected
+    present once: 43,200; more than once: 0; missing: 0
+    failed runs (rule 12): 0
+    verdict: complete, and every run checks out
+
+  Test, MA-BBOB problems (runs_sbs_test.csv): 720 problems x 30 runs = 21,600 runs of the SBS expected
+    present once: 21,600; more than once: 0; missing: 0
+    failed runs (rule 12): 0
+    verdict: complete, and every run checks out
+
+  Test, BBOB problems (runs_sbs_test_bbob.csv): 72 problems x 30 runs = 2,160 runs of the SBS expected
+    present once: 2,160; more than once: 0; missing: 0
+    failed runs (rule 12): 0
+    verdict: complete, and every run checks out
+
+  Same seed, two budgets: of 43,200 SBS runs at B compared with the same run at B - S in Phase 5, 7,170 ended better at B, 36,030 the same and 0 worse.
+
+The baselines, averaged over the problems of each group
+                                      SBS     SBS                             gap     SBS  random     SBS
+  group                  problems    at B  at B-S     VBS  random     gap  at B-S  behind  closes    rank
+  all                       1,440  -5.790  -5.772  -6.303  -2.017   0.513   0.531     23%   -7.36   0.081
+
+  fold 1                      360  -6.307  -6.293  -6.546  -2.915   0.238   0.252     19%  -14.23   0.106
+  fold 2                      360  -6.733  -6.714  -7.184  -2.714   0.451   0.469     21%   -8.91   0.076
+  fold 3                      360  -4.258  -4.232  -5.020  -1.048   0.762   0.789     30%   -4.21   0.080
+  fold 4                      360  -5.862  -5.847  -6.461  -1.392   0.599   0.614     24%   -7.46   0.060
+
+  d = 5                       480  -6.388  -6.374  -6.992  -2.753   0.603   0.618     25%   -6.02   0.096
+  d = 10                      480  -5.705  -5.689  -6.202  -1.969   0.497   0.513     24%   -7.52   0.076
+  d = 20                      480  -5.277  -5.253  -5.715  -1.329   0.438   0.462     20%   -9.02   0.070
+
+  F1 Sphere                    60  -8.000  -8.000  -8.000  -4.335   0.000   0.000      0%       -   0.085
+  F2 Ellipsoid                 60  -6.452  -6.423  -7.636  -2.764   1.184   1.213     33%   -3.12   0.091
+  F3 Rastrigin                 60  -3.898  -3.894  -6.836  -1.620   2.938   2.942     67%   -0.78   0.255
+  F4 BuecheRastrigin           60  -1.802  -1.773  -4.294  -1.077   2.492   2.520     78%   -0.29   0.332
+  F5 LinearSlope               60  -7.831  -7.830  -7.847  -6.834   0.016   0.017      3%  -61.32   0.293
+  F6 AttractiveSector          60  -7.693  -7.690  -7.690  -2.923  -0.003   0.000      0%       -   0.010
+  F7 StepEllipsoid             60  -7.121  -7.072  -7.709  -2.794   0.587   0.637     32%   -7.37   0.084
+  F8 Rosenbrock                60  -6.667  -6.653  -7.029  -2.204   0.362   0.376     25%  -12.33   0.060
+  F9 RosenbrockRotated         60  -6.207  -6.191  -6.465  -1.688   0.258   0.274     18%  -17.50   0.018
+  F10 EllipsoidRotated         60  -7.049  -7.039  -7.206  -1.882   0.157   0.167     12%  -32.83   0.009
+  F11 Discus                   60  -7.220  -7.197  -7.301  -1.011   0.081   0.103      8%  -76.63   0.007
+  F12 BentCigar                60  -7.883  -7.879  -7.968  -2.865   0.085   0.089      5%  -59.23   0.011
+  F13 SharpRidge               60  -7.917  -7.908  -7.908  -2.340  -0.009   0.000      0%       -   0.019
+  F14 DifferentPowers          60  -7.940  -7.937  -7.937  -2.189  -0.003   0.001      0%       -   0.007
+  F15 RastriginRotated         60  -3.204  -3.180  -3.690  -0.462   0.485   0.509     23%   -5.65   0.012
+  F16 Weierstrass              60  -3.341  -3.288  -3.563  -0.424   0.222   0.274     22%  -13.16   0.007
+  F17 Schaffers10              60  -6.705  -6.686  -6.807  -1.024   0.102   0.121     20%  -55.62   0.014
+  F18 Schaffers1000            60  -6.063  -6.043  -6.211  -0.860   0.148   0.168     23%  -35.23   0.013
+  F19 GriewankRosenbrock       60  -3.815  -3.788  -4.094  -0.686   0.280   0.306     17%  -11.19   0.026
+  F20 Schwefel                 60  -4.048  -4.035  -5.001  -2.559   0.954   0.966     70%   -1.56   0.307
+  F21 Gallagher101             60  -7.622  -7.611  -8.000  -3.837   0.378   0.389     32%  -10.02   0.092
+  F22 Gallagher21              60  -5.922  -5.907  -7.390  -2.291   1.469   1.483     45%   -2.47   0.152
+  F23 Katsuura                 60  -0.663  -0.624  -0.738   0.716   0.074   0.113     18%  -18.57   0.022
+  F24 LunacekBiRastrigin       60  -3.898  -3.870  -3.947  -0.455   0.049   0.077      7%  -70.14   0.012
+SBS behind: the share of problems where the SBS at B is 0.25 or more behind the VBS. random closes:
+the share of the gap random choice closes. SBS rank: the mean scaled rank of the SBS's candidate among
+all 92 at B - S, 0 the best and 1 the worst (rule 11).
