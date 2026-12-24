@@ -11,6 +11,9 @@ results/phase5/*_part[1-4].*
 # Phase 6's raw runs of the SBS and their log, kept like Phase 5's.
 results/phase6/runs_*.csv
 results/phase6/*.log
+# Phase 7's log, and its finished models while the job runs (removed at its end).
+results/phase7/*.log
+results/phase7/cv_models.jsonl
 
 # Python cache
 __pycache__/

@@ -1,7 +1,7 @@
 # Current state of the work
 
 Update this file at the end of every working session.
-Last updated: 2026-12-22.
+Last updated: 2026-12-24.
 
 ## Summary
 
@@ -34,8 +34,10 @@ checked too, their results sealed until Phase 10; Phase 5 was closed on
 2026-12-21. Phase 6 was closed on 2026-12-22: CMAES is the single best
 solver of every fold, its own runs at the full budget are done and checked
 (the test results sealed), and on the training problems the gap between it
-and the best choice per problem is 0.513. The work is a thesis with a
-paper drawn from it, to be finished in under 3 months.
+and the best choice per problem is 0.513. Phase 7's plan was decided and its
+code written and tested on 2026-12-24; the cross-validation, which you run,
+comes next. The work is a thesis with a paper drawn from it, to be finished
+in under 3 months.
 
 ## Done
 
@@ -81,6 +83,8 @@ paper drawn from it, to be finished in under 3 months.
 | 2026-12-21 | Phase 6 code on the branch `phase6-baselines`, for you to run: the SBS's runs at the full budget (CMAES, the SBS of every fold) and the baselines' report; a sample at the full budget continues Phase 5's runs exactly (26 of 30 the same, 4 better, none worse); 10 tests, 187 in all, pass | [context/phase6_context.md](context/phase6_context.md) |
 | 2026-12-22 | Phase 6's SBS runs done by you on this computer (2026-12-21, 5.4 hours in one go) and checked: all 66,960 runs present once, no failure, the test runs counted only; each run at B carries on Phase 5's run (7,170 better, none worse). The report: with the SBS at B the gap is 0.513 (0.531 at B − S). The log's 12 slowdown warnings were false alarms | [context/phase6_context.md §5, §6](context/phase6_context.md#5-the-sbss-runs-2026-12-21-and-their-checks-2026-12-22) |
 | 2026-12-22 | Phase 6 closed: committed, merged into `main` and pushed | [context/phase6_context.md §7](context/phase6_context.md#7-closing-2026-12-22) |
+| 2026-12-24 | Phase 7 plan drafted (2026-12-22) and decided, on the branch `phase7-surrogate`: one surrogate model per candidate, as a random forest and as a Gaussian process, learning from the first of each training problem's 10 feature samples; three ways of picking compared on the held-out folds (the top pick, CMAES unless the predicted gain is 0.25 or more, a race of the top 3); a new small selector instead of `EA_Designer`, so D8 is closed without a fix | [planning/phase7/phase7_plan.md](planning/phase7/phase7_plan.md) |
+| 2026-12-24 | Phase 7 code on the branch `phase7-surrogate`, for you to run: D9 fixed in the surrogate, the selector (`aad/selector.py`), the cross-validation and its report (`scripts/phase7_cv.py`). Tried on made-up data only: a stopped job ends with the same file, byte for byte, and the report's SBS, VBS and random choice equal Phase 6's. 35 tests, 222 in all, pass | [context/phase7_context.md](context/phase7_context.md) |
 
 ## Waiting on you
 
@@ -97,9 +101,10 @@ dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
 ## Next steps
 
 1. Phase 7, surrogate and meta-learner (RQ1,
-   [planning/project_plan.md](planning/project_plan.md#phase-7-surrogate-and-meta-learner-rq1)):
-   we draft its plan together. It is also where defects D8 and D9 get
-   fixed (below).
+   [planning/phase7/phase7_plan.md](planning/phase7/phase7_plan.md)): the
+   plan and the code are committed, before any result exists. Next you run
+   the cross-validation on this computer (about 40 minutes) and the report
+   ([context/phase7_context.md §4](context/phase7_context.md#4-how-to-run-phase-7)).
 2. Keep the backup of the run files, which are not in git: Phase 5's (4
    training, 4 MA-BBOB test and 4 BBOB test files, and their logs) and
    Phase 6's three (`runs_sbs_train.csv`, `runs_sbs_test.csv` and
@@ -120,6 +125,6 @@ part of the code. Details and evidence are in
 | Phase 2 (fixed 2026-12-05) | D1 a configuration without `algorithm` runs PSO; D2 `EA_Designer` always runs the EA; D3 defaults to the space without `algorithm`; D5 no seeds (mealpy never repeats), and mealpy's SHADE draws from numpy's global generator, so the global generators are reset before every run (rule 9); D6 no evaluation budget (30 to 420 evaluations for the same settings); D10 failed runs not recorded, best-of-runs reported; D12 16 of 24 home-made BBOB functions wrong and 2 off by a constant (use ioh instead); D13 missing and unseeded tests; D15 an algorithm can report a worse best than it evaluated; D16 pass the settings chosen in Phase 1; D17 set each algorithm's generation count from the budget, since evaluations per generation differ and several algorithms plan on the generation count |
 | Phase 3 (settled 2026-12-05) | D18 AO, AOA and mealpy's CMA_ES worse than random search at 5,000 evaluations; BBO, HHO and SA on one function each. mealpy's CMA_ES is no longer a candidate (rule 1). The pilot measured the rest on all 72 problems: each beats random search on at least 9 (AOA the fewest), so the screening rule keeps them ([phase3_context.md §4](context/phase3_context.md#4-the-screening-decision-2026-12-05)) |
 | Phase 4 (closed 2026-12-07) | D7 home-made features: double evaluation, misleading names (only if they are used). Closed without a fix: the study's features come from pflacco only (rule 10), so `aad/landscape_features.py` is not used |
-| Phase 7 | D8 surrogate predictions treated as measured results; D9 uncertainty in the wrong units, RF not exactly repeatable |
+| Phase 7 | D8 surrogate predictions treated as measured results. Closed without a fix (2026-12-24): the study uses a new selector, so `EA_Designer` is not used. D9 uncertainty in the wrong units, RF not exactly repeatable: fixed 2026-12-24 |
 | Phase 8 | D4 the Gemini client is not installed, so every LLM call silently becomes a rule-based pick; the problem's name is in the prompt |
 | Phase 11 | D11 ZDT summed and random Pareto plot; D14 `experiment_runner.py` |

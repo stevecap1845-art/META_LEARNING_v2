@@ -308,9 +308,12 @@ Done when: SBS, VBS and random are computed and the size of the gap is known.
 Step 3 of the working plan. Train a surrogate across problems and use it to
 recommend a candidate for problems it has not seen.
 
+Plan: [phase7/phase7_plan.md](phase7/phase7_plan.md).
+
 Tasks:
 1. Train `SurrogateModel` on (features, candidate) → performance, with random
-   forest and Gaussian process versions.
+   forest and Gaussian process versions. One model per candidate, the owner's
+   decision of 2026-12-24.
 2. Evaluate by leaving one fold out at a time (rule 7), inside the
    development problems only.
 3. Check whether the surrogate's uncertainty (`predict_with_uncertainty`) is
@@ -318,6 +321,10 @@ Tasks:
 4. Start `EA_Designer` from the trained surrogate and compare two variants: the
    surrogate's top pick directly, and the surrogate plus a short search on the
    problem, with the search cost counted in the budget.
+   Changed, the owner's decision of 2026-12-24: a new small selector does
+   this, and `EA_Designer` stays unused (D8). The short search is a race of
+   the top 3, and a third variant keeps the SBS unless the surrogate predicts
+   a gain of 0.25 or more.
 5. Freeze the chosen surrogate and variant.
 
 Outputs: `results/phase7/cv_results.json`, the frozen model, a report.
