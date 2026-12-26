@@ -179,10 +179,11 @@ minute than 8.
    approval, the plan and the code are committed, so git shows that the
    choice rule came before any result.
 3. You run the cross-validation: one command, on this computer, which has
-   Phase 5's run files.
+   Phase 5's run files: done 2026-12-24.
 4. You run the report, and we look at it together; the choice follows the
-   rule above.
-5. Close: commit, merge into `main` and push, with your approval.
+   rule above: done 2026-12-26, the result kept as it is.
+5. Close: commit, merge into `main` and push, with your approval: done
+   2026-12-26.
 
 ## Outputs
 
@@ -221,6 +222,6 @@ minute than 8.
 | Your decisions 1 to 4 | done 2026-12-24 |
 | Write the code and tests, on the branch `phase7-surrogate` | no; done 2026-12-24 |
 | Commit the plan and the code, before any result exists | yes; approved 2026-12-24 |
-| You run the cross-validation | yes: I give you the command |
-| We look at the report together | yes |
-| Commit, merge into `main` and push | yes |
+| You run the cross-validation | done 2026-12-24 |
+| We look at the report together | yes; done 2026-12-26 |
+| Commit, merge into `main` and push | yes; approved 2026-12-26 |

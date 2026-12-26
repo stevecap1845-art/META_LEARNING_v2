@@ -40,8 +40,8 @@ them beats both, and find out where each one wins.
 | 3 | Screening and timing pilot | Which candidates work, and what does the full study cost? | 2 | 3 to 5 days (done) |
 | 4 | Landscape features | Are the pflacco features stable and affordable? | 2 | 3 to 5 days (done) |
 | 5 | Performance dataset | How does each candidate do on each problem? | 3, 4 | about 2 weeks, mostly compute (done) |
-| 6 | Baselines | What is the bar to beat? | 5 | 2 to 3 days |
-| 7 | Surrogate and meta-learner | How well does the meta-learner choose on problems it has not seen? | 5, 6 | 1 to 2 weeks |
+| 6 | Baselines | What is the bar to beat? | 5 | 2 to 3 days (done) |
+| 7 | Surrogate and meta-learner | How well does the meta-learner choose on problems it has not seen? | 5, 6 | 1 to 2 weeks (done) |
 | 8 | LLM recommender | How well does the LLM choose from features alone? | 4, 6 | 1 to 2 weeks |
 | 9 | Combining the two | Which combination works best on training data? | 7, 8 | 1 week |
 | 10 | Main experiment | RQ1 to RQ3 on unseen problems, run once | 9 | 1 week |

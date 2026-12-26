@@ -1,7 +1,7 @@
 # Current state of the work
 
 Update this file at the end of every working session.
-Last updated: 2026-12-24.
+Last updated: 2026-12-26.
 
 ## Summary
 
@@ -34,10 +34,13 @@ checked too, their results sealed until Phase 10; Phase 5 was closed on
 2026-12-21. Phase 6 was closed on 2026-12-22: CMAES is the single best
 solver of every fold, its own runs at the full budget are done and checked
 (the test results sealed), and on the training problems the gap between it
-and the best choice per problem is 0.513. Phase 7's plan was decided and its
-code written and tested on 2026-12-24; the cross-validation, which you run,
-comes next. The work is a thesis with a paper drawn from it, to be finished
-in under 3 months.
+and the best choice per problem is 0.513. In Phase 7 the meta-learner was
+tried on the training problems, always on families it had never seen
+(2026-12-24): the rule set beforehand chooses the Gaussian process, keeping
+CMAES unless it predicts a gain of 0.25 or more, and it ends level with
+always taking CMAES (−3% of the gap closed). You kept that result, and
+Phase 7 was closed on 2026-12-26. The work is a thesis with a paper drawn
+from it, to be finished in under 3 months.
 
 ## Done
 
@@ -85,6 +88,8 @@ in under 3 months.
 | 2026-12-22 | Phase 6 closed: committed, merged into `main` and pushed | [context/phase6_context.md §7](context/phase6_context.md#7-closing-2026-12-22) |
 | 2026-12-24 | Phase 7 plan drafted (2026-12-22) and decided, on the branch `phase7-surrogate`: one surrogate model per candidate, as a random forest and as a Gaussian process, learning from the first of each training problem's 10 feature samples; three ways of picking compared on the held-out folds (the top pick, CMAES unless the predicted gain is 0.25 or more, a race of the top 3); a new small selector instead of `EA_Designer`, so D8 is closed without a fix | [planning/phase7/phase7_plan.md](planning/phase7/phase7_plan.md) |
 | 2026-12-24 | Phase 7 code on the branch `phase7-surrogate`, for you to run: D9 fixed in the surrogate, the selector (`aad/selector.py`), the cross-validation and its report (`scripts/phase7_cv.py`). Tried on made-up data only: a stopped job ends with the same file, byte for byte, and the report's SBS, VBS and random choice equal Phase 6's. 35 tests, 222 in all, pass | [context/phase7_context.md](context/phase7_context.md) |
+| 2026-12-24 | Phase 7's cross-validation run by you on this computer (34 minutes, 736 models) and checked. The rule chooses the Gaussian process with SBS unless: a mean score of −5.774 against CMAES's −5.790. It gains on F3 and F4 and loses about as much on F24, F8 and F17. The surrogate's uncertainty does not show which picks are wrong, which Phase 9 has to deal with (RQ2b) | [context/phase7_context.md §5, §6](context/phase7_context.md#5-the-cross-validation-and-its-checks-2026-12-24), `results/phase7/` |
+| 2026-12-26 | Phase 7 closed with the result kept as it is: committed, merged into `main` and pushed. The chosen surrogate and variant are frozen for Phase 10 | [context/phase7_context.md §8](context/phase7_context.md#8-closing-2026-12-26) |
 
 ## Waiting on you
 
@@ -100,11 +105,9 @@ dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
 
 ## Next steps
 
-1. Phase 7, surrogate and meta-learner (RQ1,
-   [planning/phase7/phase7_plan.md](planning/phase7/phase7_plan.md)): the
-   plan and the code are committed, before any result exists. Next you run
-   the cross-validation on this computer (about 40 minutes) and the report
-   ([context/phase7_context.md §4](context/phase7_context.md#4-how-to-run-phase-7)).
+1. Phase 8, the LLM (RQ1). It starts with rule 15, decided before any LLM
+   call: the provider and model, the repeats, the spending cap and what the
+   prompt holds.
 2. Keep the backup of the run files, which are not in git: Phase 5's (4
    training, 4 MA-BBOB test and 4 BBOB test files, and their logs) and
    Phase 6's three (`runs_sbs_train.csv`, `runs_sbs_test.csv` and

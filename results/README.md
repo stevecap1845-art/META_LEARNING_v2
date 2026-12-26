@@ -110,6 +110,17 @@ of git, like Phase 5's: keep a backup copy of them.
 | `phase6/baselines.json`, `phase6/baselines_report.txt` | the SBS of each fold, the VBS, random choice and the gap between SBS and VBS, per problem and summed up overall, by fold, by dimension and by family | yes, 2026-12-22 | with the above |
 | `phase6/runs_sbs.log` | the job's progress, as printed on the screen. Not in git | | |
 
+## Phase 7
+
+Written by `scripts/phase7_cv.py`, which the owner runs
+(`documents/context/phase7_context.md` §4). Training problems only.
+
+| File | What it is | Current? | Cost to rebuild |
+|---|---|---|---|
+| `phase7/cv_predictions.csv` | the surrogate's predicted score and uncertainty for each of the 1,440 training problems and 92 candidates, as a random forest and as a Gaussian process, from models that never saw the problem's family | yes, 2026-12-24 | 35 minutes on one computer (`phase7_cv.py cv`) |
+| `phase7/cv_results.json`, `phase7/cv_report.txt` | the three variants of the meta-learner with both backends, scored per problem and summed up overall, by fold, by dimension and by family; the surrogate's accuracy; the uncertainty check; the chosen backend and variant with their settings | yes, 2026-12-24 | half a minute (`phase7_cv.py report`) |
+| `phase7/cv.log` | the job's progress, as printed on the screen. Not in git | | |
+
 ## Inherited (not evidence)
 
 | Folder | What it is |
