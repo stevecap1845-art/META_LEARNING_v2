@@ -121,6 +121,17 @@ Written by `scripts/phase7_cv.py`, which the owner runs
 | `phase7/cv_results.json`, `phase7/cv_report.txt` | the three variants of the meta-learner with both backends, scored per problem and summed up overall, by fold, by dimension and by family; the surrogate's accuracy; the uncertainty check; the chosen backend and variant with their settings | yes, 2026-12-24 | half a minute (`phase7_cv.py report`) |
 | `phase7/cv.log` | the job's progress, as printed on the screen. Not in git | | |
 
+## Phase 8
+
+Written by `scripts/phase8_llm.py` on this computer and `scripts/phase8_ask.py`
+on the H100's computer (`documents/context/phase8_context.md` §4). Training
+problems only.
+
+| File | What it is | Current? | Cost to rebuild |
+|---|---|---|---|
+| `phase8/questions.jsonl` | every question to the LLM: 12 with made-up feature values for the first session, and each of the 1,440 training problems five times, each time with the candidates in another order. 100 MB. Not in git | yes, 2026-12-29, version 1 of the wording | seconds (`phase8_llm.py prompts`) |
+| `phase8/prompt.txt` | one of the questions, to read | yes, 2026-12-29, version 1 of the wording | with the above |
+
 ## Inherited (not evidence)
 
 | Folder | What it is |

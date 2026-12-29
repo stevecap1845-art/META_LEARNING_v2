@@ -1,7 +1,7 @@
 # Current state of the work
 
 Update this file at the end of every working session.
-Last updated: 2026-12-26.
+Last updated: 2026-12-29.
 
 ## Summary
 
@@ -39,8 +39,10 @@ tried on the training problems, always on families it had never seen
 (2026-12-24): the rule set beforehand chooses the Gaussian process, keeping
 CMAES unless it predicts a gain of 0.25 or more, and it ends level with
 always taking CMAES (−3% of the gap closed). You kept that result, and
-Phase 7 was closed on 2026-12-26. The work is a thesis with a paper drawn
-from it, to be finished in under 3 months.
+Phase 7 was closed on 2026-12-26. Phase 8's plan was decided and its code
+written and tested on 2026-12-29: the LLM is Qwen3.8-27B, run on an H100 that
+you reach by SSH, and no LLM has been asked anything yet. The work is a
+thesis with a paper drawn from it, to be finished in under 3 months.
 
 ## Done
 
@@ -90,6 +92,8 @@ from it, to be finished in under 3 months.
 | 2026-12-24 | Phase 7 code on the branch `phase7-surrogate`, for you to run: D9 fixed in the surrogate, the selector (`aad/selector.py`), the cross-validation and its report (`scripts/phase7_cv.py`). Tried on made-up data only: a stopped job ends with the same file, byte for byte, and the report's SBS, VBS and random choice equal Phase 6's. 35 tests, 222 in all, pass | [context/phase7_context.md](context/phase7_context.md) |
 | 2026-12-24 | Phase 7's cross-validation run by you on this computer (34 minutes, 736 models) and checked. The rule chooses the Gaussian process with SBS unless: a mean score of −5.774 against CMAES's −5.790. It gains on F3 and F4 and loses about as much on F24, F8 and F17. The surrogate's uncertainty does not show which picks are wrong, which Phase 9 has to deal with (RQ2b) | [context/phase7_context.md §5, §6](context/phase7_context.md#5-the-cross-validation-and-its-checks-2026-12-24), `results/phase7/` |
 | 2026-12-26 | Phase 7 closed with the result kept as it is: committed, merged into `main` and pushed. The chosen surrogate and variant are frozen for Phase 10 | [context/phase7_context.md §8](context/phase7_context.md#8-closing-2026-12-26) |
+| 2026-12-29 | Phase 8 plan drafted (2026-12-26) and decided, on the branch `phase8-llm`, and with it rule 15: Qwen3.8-27B on a shared H100, free of cost; asked for a ranked top 3 five times per problem, with the features' meanings and the budget in the question; a trial on 144 training problems decides whether it thinks before it answers; then all 1,440. You decide on a second LLM once the work with the first is done. A new module instead of `LLMDesigner`, so D4 is closed without a fix | [planning/phase8/phase8_plan.md](planning/phase8/phase8_plan.md), `rules.md` dated entry |
+| 2026-12-29 | Phase 8 code on the branch `phase8-llm`: the question and the pick (`aad/llm_selector.py`), the script for the H100's computer (`scripts/phase8_ask.py`), and the questions file and the report (`scripts/phase8_llm.py`). Tried from end to end with a stand-in for the LLM: a killed run goes on where it was, and the report's figures equal those worked out separately. 85 tests, 307 in all, pass | [context/phase8_context.md](context/phase8_context.md), `results/phase8/prompt.txt` |
 
 ## Waiting on you
 
@@ -98,16 +102,20 @@ from it, to be finished in under 3 months.
 | R1 | Review the project plan and its phases | [planning/project_plan.md](planning/project_plan.md) |
 | R3 | Delete, archive or keep the material from before the restart: `history/` and `archive/` | this folder |
 | R4 | Revoke the leaked Gemini key in Google AI Studio | only you can do this |
+| P8 | The H100: whether you may install software there and download 31 GB, how long a session can last, and what `nvidia-smi` shows. If it cannot be used by 2027-01-04, a paid API with a new key and a cap that you set | [planning/phase8/phase8_plan.md](planning/phase8/phase8_plan.md#the-h100) |
+| P8 | A second LLM, for description only: decided once the work with the first is done, before Phase 9's pre-registration | [planning/phase8/phase8_plan.md](planning/phase8/phase8_plan.md#decisions-2026-12-29) |
 
 R2 (budget, dimensions, LLM) was closed on 2026-12-04: the budget and the
-dimensions are rules 3 and 5, and the LLM is deferred to the start of Phase 8
-(rule 15).
+dimensions are rules 3 and 5, and the LLM was deferred to the start of Phase 8
+(rule 15, decided on 2026-12-29).
 
 ## Next steps
 
-1. Phase 8, the LLM (RQ1). It starts with rule 15, decided before any LLM
-   call: the provider and model, the repeats, the spending cap and what the
-   prompt holds.
+1. Phase 8, the LLM (RQ1,
+   [planning/phase8/phase8_plan.md](planning/phase8/phase8_plan.md)): rule 15,
+   the plan and the code are committed before any LLM call. Next you set up
+   the H100 and run the first session, then the trial
+   ([context/phase8_context.md §4](context/phase8_context.md#4-how-to-run-phase-8)).
 2. Keep the backup of the run files, which are not in git: Phase 5's (4
    training, 4 MA-BBOB test and 4 BBOB test files, and their logs) and
    Phase 6's three (`runs_sbs_train.csv`, `runs_sbs_test.csv` and
@@ -129,5 +137,5 @@ part of the code. Details and evidence are in
 | Phase 3 (settled 2026-12-05) | D18 AO, AOA and mealpy's CMA_ES worse than random search at 5,000 evaluations; BBO, HHO and SA on one function each. mealpy's CMA_ES is no longer a candidate (rule 1). The pilot measured the rest on all 72 problems: each beats random search on at least 9 (AOA the fewest), so the screening rule keeps them ([phase3_context.md §4](context/phase3_context.md#4-the-screening-decision-2026-12-05)) |
 | Phase 4 (closed 2026-12-07) | D7 home-made features: double evaluation, misleading names (only if they are used). Closed without a fix: the study's features come from pflacco only (rule 10), so `aad/landscape_features.py` is not used |
 | Phase 7 | D8 surrogate predictions treated as measured results. Closed without a fix (2026-12-24): the study uses a new selector, so `EA_Designer` is not used. D9 uncertainty in the wrong units, RF not exactly repeatable: fixed 2026-12-24 |
-| Phase 8 | D4 the Gemini client is not installed, so every LLM call silently becomes a rule-based pick; the problem's name is in the prompt |
+| Phase 8 | D4 the Gemini client is not installed, so every LLM call silently becomes a rule-based pick; the problem's name is in the prompt. Closed without a fix (2026-12-29): the study uses a new module, so `LLMDesigner` is not used |
 | Phase 11 | D11 ZDT summed and random Pareto plot; D14 `experiment_runner.py` |

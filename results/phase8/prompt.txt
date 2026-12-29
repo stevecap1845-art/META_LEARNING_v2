@@ -1,0 +1,141 @@
+The question to the LLM, version 1 of its wording, here about training problem 72. It is asked five times
+about each problem, each time with the algorithms in another order; this is the first.
+----------------------------------------------------------------------------------------------------
+Choose an optimisation algorithm for a minimisation problem.
+
+You are not told which problem it is. You see 32 features computed from a sample of the problem, and a list of 92 algorithms to choose from.
+
+The problem has 5 continuous variables, each between -5 and 5. The sample has 250 points spread evenly over this box. Before the features were computed, the objective values of the sample were scaled so that the lowest is 0 and the highest is 1. The best points are those with the lowest values.
+
+The algorithm you choose runs 30 times on the problem, each time with 9,750 function evaluations and without the points of the sample. A run's result is log10 of the distance between the best value it found and the lowest possible value; a distance below 1e-8 counts as 1e-8. The algorithm's result is the mean over the 30 runs. Lower is better.
+
+Features:
+ela_meta.lin_simple.adj_r2 = 0.5909 (how well a linear model fits the sample: adjusted R2, 1 is a perfect fit and 0 is no fit)
+ela_meta.lin_simple.intercept = 0.3794 (the linear model's value at the centre of the box)
+ela_meta.lin_simple.coef.max = 0.03188 (the linear model's largest coefficient, in absolute value)
+ela_meta.lin_simple.coef.max_by_min = 2.214 (the linear model's largest coefficient divided by its smallest, both in absolute value)
+ela_meta.lin_w_interact.adj_r2 = 0.5762 (adjusted R2 of a linear model with the products of two variables added)
+ela_meta.quad_simple.adj_r2 = 0.9992 (adjusted R2 of a quadratic model without products of different variables)
+ela_meta.quad_w_interact.adj_r2 = 0.9999 (adjusted R2 of the quadratic model with the products of every two of its terms added)
+ela_distr.skewness = 0.3606 (skewness of the objective values; above 0: a few points are much worse than the rest, below 0: a few are much better)
+ela_distr.kurtosis = -0.276 (excess kurtosis of the objective values; 0 for a normal distribution, higher for heavier tails)
+ela_level.mmce_lda_25 = 0.18 (share of points on the wrong side when a linear boundary separates the best 25% of the points from the rest, cross-validated; calling every point one of the rest gives 0.25)
+ela_level.mmce_qda_25 = 0.132 (the same share with a quadratic boundary, best 25% against the rest)
+ela_level.lda_qda_25 = 1.364 (the linear boundary's share divided by the quadratic one's, best 25% against the rest; above 1: the quadratic boundary separates better)
+ela_level.mmce_lda_50 = 0.232 (share of points on the wrong side when a linear boundary separates the better half of the points from the worse half, cross-validated; 0.5 is chance)
+ela_level.mmce_qda_50 = 0.16 (the same share with a quadratic boundary, better half against worse half)
+ela_level.lda_qda_50 = 1.45 (the linear boundary's share divided by the quadratic one's, better half against worse half; above 1: the quadratic boundary separates better)
+pca.expl_var.cor_init = 0.8333 (share of the principal components needed to explain 90% of the variance of the variables and the objective value together)
+pca.expl_var_PC1.cor_init = 0.2922 (share of that variance explained by the first principal component; higher when the objective value follows the variables linearly)
+nbc.nn_nb.sd_ratio = 0.9483 (standard deviation of the points' distances to their nearest neighbour, divided by that of their distances to their nearest better neighbour)
+nbc.nb_fitness.cor = -0.4713 (correlation between a point's objective value and the number of points whose nearest better neighbour it is; more negative: better points are that for more points)
+disp.ratio_mean_05 = 0.5303 (mean distance between the best 5% of the points, divided by the mean distance between all points; below 1: the best points lie closer together)
+disp.ratio_mean_10 = 0.6027 (mean distance between the best 10% of the points, divided by the mean distance between all points; below 1: the best points lie closer together)
+disp.ratio_mean_25 = 0.7435 (mean distance between the best 25% of the points, divided by the mean distance between all points; below 1: the best points lie closer together)
+disp.ratio_median_05 = 0.5357 (median distance between the best 5% of the points, divided by the median distance between all points; below 1: the best points lie closer together)
+disp.ratio_median_10 = 0.6027 (median distance between the best 10% of the points, divided by the median distance between all points; below 1: the best points lie closer together)
+disp.ratio_median_25 = 0.7427 (median distance between the best 25% of the points, divided by the median distance between all points; below 1: the best points lie closer together)
+disp.diff_mean_05 = -4.142 (mean distance between the best 5% of the points, minus the mean distance between all points; below 0: the best points lie closer together)
+disp.diff_mean_10 = -3.504 (mean distance between the best 10% of the points, minus the mean distance between all points; below 0: the best points lie closer together)
+disp.diff_mean_25 = -2.262 (mean distance between the best 25% of the points, minus the mean distance between all points; below 0: the best points lie closer together)
+disp.diff_median_05 = -4.114 (median distance between the best 5% of the points, minus the median distance between all points; below 0: the best points lie closer together)
+disp.diff_median_10 = -3.52 (median distance between the best 10% of the points, minus the median distance between all points; below 0: the best points lie closer together)
+disp.diff_median_25 = -2.28 (median distance between the best 25% of the points, minus the median distance between all points; below 0: the best points lie closer together)
+ic.eps_ratio = -1.476 (log10 of a slope, from a path that steps from each point to a near one: the largest slope that can count as flat while more than half of the path's changes between up and down remain; higher: steeper ups and downs)
+
+Algorithms, each with fixed settings that were not tuned for any problem:
+ea-tournament-sbx-polynomial-p100: evolutionary algorithm with tournament selection, SBX crossover and polynomial mutation, population 100
+SCA-p100: sine cosine algorithm, population 100
+JADE-p20: JADE, an adaptive differential evolution, population 20
+DE-p50: differential evolution (DE/rand/1, F = 0.5, CR = 0.9), population 50
+GWO-p100: grey wolf optimizer, population 100
+MPA-p50: marine predators algorithm, population 50
+ARO-p100: artificial rabbits optimization, population 100
+MPA-p20: marine predators algorithm, population 20
+GWO-p20: grey wolf optimizer, population 20
+ea-roulette-sbx-gaussian-p20: evolutionary algorithm with roulette selection, SBX crossover and Gaussian mutation, population 20
+AO-p50: Aquila optimizer, population 50
+SMA-p20: slime mould algorithm, population 20
+SMA-p100: slime mould algorithm, population 100
+SCA-p50: sine cosine algorithm, population 50
+ea-tournament-sbx-gaussian-p100: evolutionary algorithm with tournament selection, SBX crossover and Gaussian mutation, population 100
+EO-p20: equilibrium optimizer, population 20
+GWO-p50: grey wolf optimizer, population 50
+HHO-p20: Harris hawks optimization, population 20
+AOA-p50: arithmetic optimization algorithm, population 50
+HHO-p100: Harris hawks optimization, population 100
+SHADE-p100: SHADE, an adaptive differential evolution with a success history, population 100
+ea-roulette-uniform-polynomial-p100: evolutionary algorithm with roulette selection, uniform crossover and polynomial mutation, population 100
+ABC-p100: artificial bee colony, population 100
+ABC-p20: artificial bee colony, population 20
+GJO-p100: golden jackal optimization, population 100
+ea-roulette-uniform-gaussian-p50: evolutionary algorithm with roulette selection, uniform crossover and Gaussian mutation, population 50
+JADE-p50: JADE, an adaptive differential evolution, population 50
+WOA-p100: whale optimization algorithm, population 100
+SHADE-p50: SHADE, an adaptive differential evolution with a success history, population 50
+ea-tournament-uniform-polynomial-p50: evolutionary algorithm with tournament selection, uniform crossover and polynomial mutation, population 50
+GA-p20: genetic algorithm with tournament selection, uniform crossover and mutation that redraws single variables at random, population 20
+ea-roulette-uniform-gaussian-p100: evolutionary algorithm with roulette selection, uniform crossover and Gaussian mutation, population 100
+HBA-p100: honey badger algorithm, population 100
+ea-roulette-uniform-polynomial-p50: evolutionary algorithm with roulette selection, uniform crossover and polynomial mutation, population 50
+MVO-p20: multi-verse optimizer, population 20
+SA-p2: simulated annealing, population 2
+HHO-p50: Harris hawks optimization, population 50
+EO-p100: equilibrium optimizer, population 100
+BBO-p20: biogeography-based optimization, population 20
+RIME-p20: RIME, an optimizer modelled on the growth of rime ice, population 20
+ea-tournament-uniform-gaussian-p50: evolutionary algorithm with tournament selection, uniform crossover and Gaussian mutation, population 50
+AO-p20: Aquila optimizer, population 20
+ARO-p20: artificial rabbits optimization, population 20
+ea-roulette-sbx-polynomial-p20: evolutionary algorithm with roulette selection, SBX crossover and polynomial mutation, population 20
+ea-tournament-sbx-gaussian-p50: evolutionary algorithm with tournament selection, SBX crossover and Gaussian mutation, population 50
+ea-roulette-uniform-gaussian-p20: evolutionary algorithm with roulette selection, uniform crossover and Gaussian mutation, population 20
+ABC-p50: artificial bee colony, population 50
+ea-tournament-uniform-polynomial-p100: evolutionary algorithm with tournament selection, uniform crossover and polynomial mutation, population 100
+ea-tournament-uniform-gaussian-p20: evolutionary algorithm with tournament selection, uniform crossover and Gaussian mutation, population 20
+SCA-p20: sine cosine algorithm, population 20
+RIME-p50: RIME, an optimizer modelled on the growth of rime ice, population 50
+BBO-p100: biogeography-based optimization, population 100
+GA-p100: genetic algorithm with tournament selection, uniform crossover and mutation that redraws single variables at random, population 100
+SMA-p50: slime mould algorithm, population 50
+DE-p100: differential evolution (DE/rand/1, F = 0.5, CR = 0.9), population 100
+ea-tournament-sbx-polynomial-p20: evolutionary algorithm with tournament selection, SBX crossover and polynomial mutation, population 20
+GJO-p50: golden jackal optimization, population 50
+GA-p50: genetic algorithm with tournament selection, uniform crossover and mutation that redraws single variables at random, population 50
+ea-tournament-sbx-polynomial-p50: evolutionary algorithm with tournament selection, SBX crossover and polynomial mutation, population 50
+EO-p50: equilibrium optimizer, population 50
+WOA-p20: whale optimization algorithm, population 20
+ea-roulette-sbx-gaussian-p50: evolutionary algorithm with roulette selection, SBX crossover and Gaussian mutation, population 50
+ea-roulette-sbx-gaussian-p100: evolutionary algorithm with roulette selection, SBX crossover and Gaussian mutation, population 100
+MVO-p100: multi-verse optimizer, population 100
+BBO-p50: biogeography-based optimization, population 50
+AO-p100: Aquila optimizer, population 100
+MVO-p50: multi-verse optimizer, population 50
+ea-tournament-uniform-polynomial-p20: evolutionary algorithm with tournament selection, uniform crossover and polynomial mutation, population 20
+MPA-p100: marine predators algorithm, population 100
+HBA-p20: honey badger algorithm, population 20
+WOA-p50: whale optimization algorithm, population 50
+HBA-p50: honey badger algorithm, population 50
+ARO-p50: artificial rabbits optimization, population 50
+ea-roulette-sbx-polynomial-p100: evolutionary algorithm with roulette selection, SBX crossover and polynomial mutation, population 100
+ea-roulette-sbx-polynomial-p50: evolutionary algorithm with roulette selection, SBX crossover and polynomial mutation, population 50
+AOA-p20: arithmetic optimization algorithm, population 20
+L_SHADE-p20: L-SHADE, a variant of SHADE, population 20, which does not shrink here
+PSO-p100: particle swarm optimization, population 100
+AOA-p100: arithmetic optimization algorithm, population 100
+CMAES: CMA-ES, starting with its default population of 8; when it stops early, it restarts with twice the population
+L_SHADE-p100: L-SHADE, a variant of SHADE, population 100, which does not shrink here
+JADE-p100: JADE, an adaptive differential evolution, population 100
+PSO-p20: particle swarm optimization, population 20
+ea-tournament-uniform-gaussian-p100: evolutionary algorithm with tournament selection, uniform crossover and Gaussian mutation, population 100
+RIME-p100: RIME, an optimizer modelled on the growth of rime ice, population 100
+GJO-p20: golden jackal optimization, population 20
+DE-p20: differential evolution (DE/rand/1, F = 0.5, CR = 0.9), population 20
+ea-tournament-sbx-gaussian-p20: evolutionary algorithm with tournament selection, SBX crossover and Gaussian mutation, population 20
+SHADE-p20: SHADE, an adaptive differential evolution with a success history, population 20
+L_SHADE-p50: L-SHADE, a variant of SHADE, population 50, which does not shrink here
+PSO-p50: particle swarm optimization, population 50
+ea-roulette-uniform-polynomial-p20: evolutionary algorithm with roulette selection, uniform crossover and polynomial mutation, population 20
+
+Which three of these algorithms do you expect to get the lowest result on this problem? Give their names exactly as in the list, the best one first, as JSON and nothing else:
+{"first": "...", "second": "...", "third": "..."}

@@ -337,9 +337,15 @@ data and saved, with the evidence for the choice.
 Step 4 of the working plan. The LLM recommends a candidate from the feature
 values alone.
 
+Plan: [phase8/phase8_plan.md](phase8/phase8_plan.md).
+
 Tasks:
 1. First decide rule 15 (provider, model, repeats, spending cap and what the
-   prompt holds), before any LLM call, and add it to `rules.md`.
+   prompt holds), before any LLM call, and add it to `rules.md`. Decided on
+   2026-12-29: Qwen3.8-27B on an H100, at no cost, asked five times per
+   problem. The question adds the features' meanings, the dimension and the
+   budget to the feature values. A new module does this, and `LLMDesigner`
+   stays unused (D4).
 2. A prompt as rule 15 says, with no problem name.
 3. Validate each answer against the candidate list. An invalid or failed
    answer is recorded as such, never replaced by a rule-based pick.
@@ -351,7 +357,7 @@ Tasks:
 6. Freeze the prompt and model.
 
 Outputs: `results/phase8/llm_calls_train.jsonl` (backed up, since it is the
-only copy of paid answers), a report, the frozen prompt.
+only copy of the answers), a report, the frozen prompt.
 
 Done when: the prompt is frozen and the training-set results and costs are
 known.
@@ -423,7 +429,7 @@ from a file in `results/`.
 Open since [../research/research_gap.md](../research/research_gap.md) §11.
 Where they stand after Phase 1 (2026-12-04):
 
-1. LLM provider and model: deferred to the start of Phase 8 (rule 15).
+1. LLM provider and model: Qwen3.8-27B on an H100 (rule 15, 2026-12-29).
 2. Budget per run: 2,000 × d (rule 3).
 3. Dimensions: 5, 10 and 20 (rule 5).
 4. What to do with the material from before the restart: `history/`,
