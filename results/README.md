@@ -121,6 +121,21 @@ Written by `scripts/phase7_cv.py`, which the owner runs
 | `phase7/cv_results.json`, `phase7/cv_report.txt` | the three variants of the meta-learner with both backends, scored per problem and summed up overall, by fold, by dimension and by family; the surrogate's accuracy; the uncertainty check; the chosen backend and variant with their settings | yes, 2026-12-24 | half a minute (`phase7_cv.py report`) |
 | `phase7/cv.log` | the job's progress, as printed on the screen. Not in git | | |
 
+## Phase 8
+
+Written by `scripts/phase8_llm.py` on this computer and `scripts/phase8_ask.py`
+on the H100's computer (`documents/context/phase8_context.md` §4). Training
+problems only.
+
+| File | What it is | Current? | Cost to rebuild |
+|---|---|---|---|
+| `phase8/questions.jsonl` | every question to the LLM: 12 with made-up feature values for the first session, and each of the 1,440 training problems five times, each time with the candidates in another order. 100 MB. Not in git | yes, 2026-12-29, version 1 of the wording | seconds (`phase8_llm.py prompts`) |
+| `phase8/prompt.txt` | one of the questions, to read | yes, 2026-12-29, version 1 of the wording | with the above |
+| `phase8/llm_first_session.jsonl` | the first session's 43 calls in full, with made-up feature values | yes, 2026-12-29 | 40 minutes on a part of an H100 (`phase8_ask.py check`) |
+| `phase8/llm_calls_train.jsonl` | every call about a training problem in full: the question, the settings and the whole answer with its thinking. 43 MB after the trial. Not in git; the only copy besides the one on the H100's computer | the trial's 1,440 calls, 2026-12-31; the full run's come next | 9 hours on a part of an H100 (`phase8_ask.py trial`) |
+| `phase8/llm_answers_train.csv` | one row per call: the problem, the repeat, the seed, with or without thinking, the three names, tokens and seconds | as above | seconds (`phase8_llm.py report`) |
+| `phase8/llm_results.json`, `phase8/llm_report.txt` | the LLM's picks scored next to CMAES, the best candidate per problem, random choice and the meta-learner; how often its calls agree; rule 15's choice between thinking and not thinking | as above | with the above |
+
 ## Inherited (not evidence)
 
 | Folder | What it is |

@@ -335,6 +335,74 @@ Deferred to the start of Phase 3, where the pilot that feeds it runs.
 | 2026-12-07 | 17 | deadline moved again: decided right after Phase 5's runs on the development problems and before any test run, from how much scores vary between the 20 development problems of a family. It sets whether the first 5 or all 10 MA-BBOB test problems per family and dimension are run. Phase 4 generates 10, so the test files never change; replicates 5 to 9 are used only if the power check calls for them | the owner's decision. The test problems are now generated in Phase 4, and only the development runs show how much the problems of one family differ. No test result exists when it is decided |
 | 2026-12-18 | 17 | decided and applied. Method: the 45 pairs among the 10 candidates with the best mean score over the 1,440 development problems stand in for the two methods; each pair's score differences keep their spread between families and between problems, the family parts shifted to a median of 0.25; 2,000 simulated test sets per pair with 5 and with 10 MA-BBOB test problems per family and dimension, each tested with rule 14's two-sided Wilcoxon signed-rank test on the 24 family values at 0.05/3; all 10 are run if the median power over the pairs is below 80% with 5 (`scripts/phase5_power_check.py`, seed 17). Result: median power 0.009 with 5 and 0.001 with 10, so all 10 MA-BBOB test problems per family and dimension are run (720), with the 72 BBOB test problems. With the same 0.25 in every family, the median power is 0.834 with 5 and 0.984 with 10. Two fixed candidates' differences spread between families by 0.5 or more for 38 of the 45 pairs, so rule 14's test over 24 families may miss a difference of 0.25 that varies that much between families, whatever the test size; the write-up reports this | the method set by the owner on 2026-12-18, after the development runs and before any test run; no test result exists |
 | 2026-12-21 | 10 | a missing feature value is filled with the median of that feature over the development problems of the same dimension that the model is trained on, so no problem and no feature is dropped. It concerns problem 163 (F5 alone, d = 5), whose 9 level-set features Phase 4 could not compute | the owner's decision, made before Phase 7 trains anything and before any test result is opened. Problem 163 is the one development problem on which all 92 candidates tie, so it carries nothing about which candidate to choose |
+| 2026-12-29 | 15 | decided, below: Qwen3.8-27B on a shared H100, asked for a ranked top 3 five times per problem | deferred to the start of Phase 8, before any LLM call; the owner's decisions, made before any LLM call |
+| 2026-12-29 | 15 | the LLM runs on a part of a shared H100 (a MIG instance with 40 or 47 GB), the one that is free when a job starts, and not on a whole card of 80 GB. The 48 hours that decide the size of the full run are hours on such a part. The model, its version, its settings, the question and the trial stay as decided | the H100s of that computer are divided into such parts, and each user has one at a time, as its manual and the first look at it showed. Written before any LLM call |
+
+### Rule 15, decided 2026-12-29: the LLM
+
+- The LLM of RQ1 is Qwen3.8-27B in its maker's FP8 version
+  (`Qwen/Qwen3.8-27B-FP8` on Hugging Face, commit
+  c3a462cc3d38cf351f3b26cbd763469eeb74ef81, Apache 2.0), run with vLLM 0.36.0
+  on one shared NVIDIA H100 (80 GB). Only this model enters RQ1's test
+  (rule 14). If it cannot be run there, or its answers do not keep to the
+  list of candidates, Qwen3.6-27B (`Qwen/Qwen3.6-27B-FP8`, commit
+  a56219b8202864dc6d3e565be5ff1eea01f54cb4) takes its place before any study
+  problem is asked. If the H100 cannot be used by 2027-01-04, a paid model
+  takes its place, by a new entry.
+- The spending cap is 0: no paid call is made.
+- A second LLM, for description only, may follow. It is decided by a new
+  entry before it is asked anything and before Phase 9's pre-registration.
+- The question holds the dimension, the bounds of the variables, the budget of
+  the pick (B − S), how a result is judged (rule 11), the kept features with
+  their values (four significant digits) and a one-line meaning each, and the
+  92 candidates with their algorithm, population and operators. It never holds
+  the problem's name, family or number, the word BBOB, a run result or a
+  solved example. The candidates stand in a random order drawn from the
+  call's seed.
+- This goes further than condition 4 of the research gap, which has only the
+  feature values and the candidate list. What it adds says nothing about which
+  problem it is, except the dimension, and the features alone give that away
+  for 99.7 to 100% of held-out problems (Phase 7). The write-up says so.
+- The features are those of a training problem's first sample, the ones the
+  meta-learner saw, with a missing value filled in the same way (the entry of
+  2026-12-21).
+- The answer is a ranked top 3 in JSON, and the server allows only names from
+  the list. A call is valid if its answer is complete and its first name is
+  one of the 92.
+- Each question is asked five times. The pick is the most frequent first
+  choice among the valid calls; a tie goes to the name that came in the
+  earliest repeat. A problem without a valid call counts as an invalid answer
+  (rule 12).
+- An answer, valid or not, is never asked for again. A call that gets no
+  answer, because the server is down or returns an error, is stored as failed
+  and asked again; if it never gets one, it is an invalid call.
+- Seeds: repeat j (0 to 4) on problem p has the seed 5,000,000 + 10 × p + j.
+  It draws the order of the candidates and is the seed of the sampling. The
+  range starts right after the seeds of the runs (rule 9), since no problem's
+  index reaches 4,000.
+- Sampling is what the model card advises: with thinking, temperature 1.0,
+  top-p 0.95 and top-k 20; without, 0.7, 0.80 and 20; min-p 0 and repetition
+  penalty 1.0. The presence penalty is 0 in both. The card advises 1.5 without
+  thinking, which would push the second and third names away from names that
+  share words with the first. The thinking is limited to 8,192 tokens.
+- Whether the LLM thinks before it answers is settled by a trial on the first
+  two training problems of each family and dimension (144), five calls each
+  way. The version with the lower mean score is taken; if the two are less
+  than 0.1 apart, the one without thinking. If more than 5% of the chosen
+  version's calls are invalid, the wording is corrected and the trial run
+  again, at most twice, and every version stays on record.
+- The chosen version then answers the rest of the 1,440 training problems. If
+  the trial's time shows that this needs more than 48 hours of the card, it
+  answers only the first 10 problems of each family and dimension (720, the
+  144 among them).
+- Every call is stored: the whole question, the settings, the seed, the whole
+  response with its thinking, the versions of the model and of vLLM, the
+  tokens and the time.
+- Before any study problem is asked, a first session with made-up feature
+  values checks that the answers keep to the list, whether a repeated call
+  gives the same answer, that the limit on the thinking works, and the speed.
+- The wording, the model and the settings are frozen when Phase 8 closes.
+  Phase 10 asks the test problems in the same way.
 
 ### Rule 6, 2026-12-07: the generator's details, seeds and indices
 

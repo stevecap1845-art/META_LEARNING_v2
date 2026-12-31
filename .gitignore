@@ -14,6 +14,12 @@ results/phase6/*.log
 # Phase 7's log, and its finished models while the job runs (removed at its end).
 results/phase7/*.log
 results/phase7/cv_models.jsonl
+# Phase 8's questions, which the code writes again exactly, and the LLM's whole
+# answers with their thinking: too big for git (Phase 8 plan, outputs).
+results/phase8/questions.jsonl
+results/phase8/llm_calls_*.jsonl
+# Phase 8's logs from the H100s' computer, which can show the owner's login there.
+results/phase8/*.log
 
 # Python cache
 __pycache__/

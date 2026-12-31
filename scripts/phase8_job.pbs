@@ -1,0 +1,28 @@
+#!/bin/bash
+#PBS -N phase8_llm
+#PBS -q workq
+#PBS -l select=1:ncpus=4:ngpus=1:mem=32gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+#PBS -o phase8_pbs.log
+
+# Phase 8 on the computer with the H100s, as one job of its scheduler, PBS: finds a free part of a card, starts the
+# LLM there, asks, stops the LLM (phase8_ask.py). Submitted from the folder that phase8_setup.sh got ready:
+#
+#     qsub -v ASK=check phase8_job.pbs
+#     qsub -v ASK=trial phase8_job.pbs
+#     qsub -v ASK=full,THINKING=on phase8_job.pbs     (or off; with ,PROBLEMS=720 the smaller full run)
+#
+# GPU=MIG-... in the same list names the part to take, as nvidia-smi -L does. Without mem=, the queue gives a job 1 GB
+# of memory; 32 GB is its most. The steps are in documents/context/phase8_context.md, section 4.
+
+cd "$PBS_O_WORKDIR" || exit 1
+exec >> phase8_job.log 2>&1  # can be read while the job runs; PBS hands over its own log at the end
+: "${ASK:?is missing: qsub -v ASK=check phase8_job.pbs}"
+source /apps/compilers/anaconda3/etc/profile.d/conda.sh
+conda activate "$PWD/env"
+export PYTHONNOUSERSITE=1                     # the environment's packages only, none from ~/.local
+export HF_HOME="$PWD/model" HF_HUB_OFFLINE=1  # the model was fetched beforehand
+export OMP_NUM_THREADS=4                      # as many as the job's cores
+export CUDA_VISIBLE_DEVICES="$GPU"            # empty: phase8_ask.py finds a free part
+"$PWD/env/bin/python" phase8_ask.py $ASK ${THINKING:+--thinking $THINKING} ${PROBLEMS:+--problems $PROBLEMS}
