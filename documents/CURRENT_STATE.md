@@ -1,7 +1,7 @@
 # Current state of the work
 
 Update this file at the end of every working session.
-Last updated: 2026-12-29.
+Last updated: 2026-12-31.
 
 ## Summary
 
@@ -41,8 +41,12 @@ CMAES unless it predicts a gain of 0.25 or more, and it ends level with
 always taking CMAES (−3% of the gap closed). You kept that result, and
 Phase 7 was closed on 2026-12-26. Phase 8's plan was decided and its code
 written and tested on 2026-12-29: the LLM is Qwen3.8-27B, run on an H100 that
-you reach by SSH, and no LLM has been asked anything yet. The work is a
-thesis with a paper drawn from it, to be finished in under 3 months.
+you reach by SSH. It passed its first session that evening, with made-up
+values. In the trial on 144 training problems, done by 2026-12-31, it did
+better when it thinks before it answers. It then picks CMAES on every one of
+them, so it scores like always taking CMAES. The full run on 720 problems is
+next. The work is a thesis with a paper drawn from it, to be finished in under
+3 months.
 
 ## Done
 
@@ -93,7 +97,8 @@ thesis with a paper drawn from it, to be finished in under 3 months.
 | 2026-12-24 | Phase 7's cross-validation run by you on this computer (34 minutes, 736 models) and checked. The rule chooses the Gaussian process with SBS unless: a mean score of −5.774 against CMAES's −5.790. It gains on F3 and F4 and loses about as much on F24, F8 and F17. The surrogate's uncertainty does not show which picks are wrong, which Phase 9 has to deal with (RQ2b) | [context/phase7_context.md §5, §6](context/phase7_context.md#5-the-cross-validation-and-its-checks-2026-12-24), `results/phase7/` |
 | 2026-12-26 | Phase 7 closed with the result kept as it is: committed, merged into `main` and pushed. The chosen surrogate and variant are frozen for Phase 10 | [context/phase7_context.md §8](context/phase7_context.md#8-closing-2026-12-26) |
 | 2026-12-29 | Phase 8 plan drafted (2026-12-26) and decided, on the branch `phase8-llm`, and with it rule 15: Qwen3.8-27B on a shared H100, free of cost; asked for a ranked top 3 five times per problem, with the features' meanings and the budget in the question; a trial on 144 training problems decides whether it thinks before it answers; then all 1,440. You decide on a second LLM once the work with the first is done. A new module instead of `LLMDesigner`, so D4 is closed without a fix | [planning/phase8/phase8_plan.md](planning/phase8/phase8_plan.md), `rules.md` dated entry |
-| 2026-12-29 | Phase 8 code on the branch `phase8-llm`: the question and the pick (`aad/llm_selector.py`), the script for the H100's computer (`scripts/phase8_ask.py`), and the questions file and the report (`scripts/phase8_llm.py`). Tried from end to end with a stand-in for the LLM: a killed run goes on where it was, and the report's figures equal those worked out separately. 85 tests, 307 in all, pass | [context/phase8_context.md](context/phase8_context.md), `results/phase8/prompt.txt` |
+| 2026-12-29 | Phase 8 code on the branch `phase8-llm`: the question and the pick (`aad/llm_selector.py`), the scripts for the H100s' computer (`scripts/phase8_ask.py`, `phase8_job.pbs`, `phase8_setup.sh` and `phase8_tries.sh`), and the questions file and the report (`scripts/phase8_llm.py`). Tried from end to end with a stand-in for the LLM: a killed run goes on where it was, and the report's figures equal those worked out separately. 104 tests, 326 in all, pass | [context/phase8_context.md](context/phase8_context.md), `results/phase8/prompt.txt` |
+| 2026-12-29 to 2026-12-31 | The LLM's first session (43 calls with made-up values) and the trial (1,440 calls about 144 training problems), run by you on a part of an H100 and checked here: every answer is valid. The mean score is −5.769 with thinking and −5.385 without. With thinking, the LLM picks CMAES on all 144 problems, so it scores like always taking CMAES (−5.769), and it is level with the meta-learner (−5.746). By rule 15, the full run is with thinking, on 720 problems | [context/phase8_context.md §3](context/phase8_context.md#the-trial-2026-12-30-to-2026-12-31), `results/phase8/` |
 
 ## Waiting on you
 
@@ -102,7 +107,7 @@ thesis with a paper drawn from it, to be finished in under 3 months.
 | R1 | Review the project plan and its phases | [planning/project_plan.md](planning/project_plan.md) |
 | R3 | Delete, archive or keep the material from before the restart: `history/` and `archive/` | this folder |
 | R4 | Revoke the leaked Gemini key in Google AI Studio | only you can do this |
-| P8 | The H100: whether you may install software there and download 31 GB, how long a session can last, and what `nvidia-smi` shows. If it cannot be used by 2027-01-04, a paid API with a new key and a cap that you set | [planning/phase8/phase8_plan.md](planning/phase8/phase8_plan.md#the-h100) |
+| P8 | The full run on the H100: with thinking, 576 more problems, about 34 hours in two jobs (step 6). Also say when your access ends, because Phase 10's questions will need the card for about 46 hours more | [context/phase8_context.md §4](context/phase8_context.md#4-how-to-run-phase-8) |
 | P8 | A second LLM, for description only: decided once the work with the first is done, before Phase 9's pre-registration | [planning/phase8/phase8_plan.md](planning/phase8/phase8_plan.md#decisions-2026-12-29) |
 
 R2 (budget, dimensions, LLM) was closed on 2026-12-04: the budget and the
@@ -113,13 +118,15 @@ dimensions are rules 3 and 5, and the LLM was deferred to the start of Phase 8
 
 1. Phase 8, the LLM (RQ1,
    [planning/phase8/phase8_plan.md](planning/phase8/phase8_plan.md)): rule 15,
-   the plan and the code are committed before any LLM call. Next you set up
-   the H100 and run the first session, then the trial
+   the plan and the code were committed before any LLM call. The first session
+   and the trial are done, and the trial chose the version with thinking. The
+   full run on the H100 comes now, and then the report
    ([context/phase8_context.md §4](context/phase8_context.md#4-how-to-run-phase-8)).
 2. Keep the backup of the run files, which are not in git: Phase 5's (4
    training, 4 MA-BBOB test and 4 BBOB test files, and their logs) and
    Phase 6's three (`runs_sbs_train.csv`, `runs_sbs_test.csv` and
-   `runs_sbs_test_bbob.csv`, about 28 MB) and its log.
+   `runs_sbs_test_bbob.csv`, about 28 MB) and its log. Add Phase 8's
+   `llm_calls_train.jsonl`, the LLM's whole answers.
 
 ## Known problems in this code
 

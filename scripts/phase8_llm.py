@@ -46,6 +46,7 @@ from aad.selector import fill_missing  # noqa: E402
 OUT_DIR = os.path.join(ROOT, "results", "phase8")
 NAMES = [c.id for c in CANDIDATES]
 MADE_UP = range(3_900, 3_912)  # the problem indices of the first session's questions; no study problem has them
+JOB = "qsub -v ASK={} phase8_job.pbs"  # runs a command of phase8_ask.py on the H100's computer
 
 # Rule 15
 CLOSE = 0.1           # mean scores less than this apart: without thinking
@@ -337,15 +338,16 @@ def unanswered(calls, command):
     if not calls:
         return []
     return [f"  {calls:,} of these calls got no answer, because the server failed. They count as invalid until the same",
-            f"  command, started again on the H100's computer, asks them again: python phase8_ask.py {command}"]
+            "  job, submitted again on the H100's computer, asks them again:",
+            f"  {JOB.format(command)}"]
 
 
 def report_lines(result, made):
     """llm_report.txt, line by line. *made* is how many of the full run's calls are there."""
     llm, trial, choice, full = (result[name] for name in ("llm", "trial", "choice", "full"))
-    version, command = VERSION[choice["thinking"]], f"full --thinking {'on' if choice['thinking'] else 'off'}"
+    version, command = VERSION[choice["thinking"]], f"full,THINKING={'on' if choice['thinking'] else 'off'}"
     if choice["problems"] == 720:
-        command += " --problems 720"
+        command += ",PROBLEMS=720"
     means = {t: trial["methods"][f"LLM {VERSION[t]}"]["mean_score"] for t in (False, True)}
     lines = ["Phase 8: the LLM on the training problems (rules.md, rules 4, 7, 10, 11, 12, 14 and 15)", "",
              f"The LLM is {llm['model']} (commit {llm['revision'][:12]}), run with vLLM {llm['vllm']} on",
@@ -391,7 +393,7 @@ def report_lines(result, made):
         if full is None or full["problems"] < choice["problems"]:
             lines += [f"  {made:,} of the full run's {(choice['problems'] - trial['problems']) * REPEATS:,} calls are "
                       "there. Next, on the H100's computer:",
-                      f"  python phase8_ask.py {command}"]
+                      f"  {JOB.format(command)}"]
     if full is None:
         return lines
 

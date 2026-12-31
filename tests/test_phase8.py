@@ -14,6 +14,7 @@ import itertools
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -150,8 +151,8 @@ class StandIn(ThreadingHTTPServer):
     makes of the request, or with an error if that is a number, and remembers
     what it was asked and how many questions were under way at once."""
 
-    def __init__(self, play=keeps_to_the_list, version="0.36.0"):
-        super().__init__(("127.0.0.1", 0), Handler)
+    def __init__(self, play=keeps_to_the_list, version="0.36.0", port=0):
+        super().__init__(("127.0.0.1", port), Handler)
         self.play, self.version = play, version
         self.asked, self.under_way, self.most_at_once, self.lock = [], 0, 0, threading.Lock()
 
@@ -221,6 +222,49 @@ def folder(tmp_path, monkeypatch):
     write_lines(tmp_path / "questions.jsonl", [header, *questions])
     monkeypatch.chdir(tmp_path)
     return tmp_path
+
+
+@pytest.fixture()
+def vllm(folder, monkeypatch):
+    """Where the script starts vLLM, a small program of the test's starts instead. Returns the function that sets
+    the program and gives the list of (command, process) of what was started."""
+    for name in ("VLLM_BATCH_INVARIANT", "VLLM_NO_USAGE_STATS"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "MIG-given")
+    monkeypatch.setattr(asking, "PAUSE", 0.1)
+    popen, started = subprocess.Popen, []
+
+    def play(program):
+        (folder / "vllm.py").write_text(program, encoding="utf-8")
+
+        def start(command, **how):
+            if os.path.basename(command[0]) != "vllm":
+                return popen(command, **how)
+            started.append((command, popen([sys.executable, "vllm.py", *command[1:]], **how)))
+            return started[-1][1]
+        monkeypatch.setattr(subprocess, "Popen", start)
+        return started
+    yield play
+    for _, process in started:
+        process.kill()
+
+
+LOADS_AND_ANSWERS = f"""
+import os, sys, time
+sys.path.insert(0, {os.path.dirname(os.path.abspath(__file__))!r})
+from test_phase8 import StandIn, keeps_to_the_list
+print("INFO loading the model on", os.environ["CUDA_VISIBLE_DEVICES"], flush=True)
+time.sleep(0.5)
+play = (lambda body: 500) if "--breaks" in sys.argv else keeps_to_the_list
+with StandIn(play, port=int(sys.argv[sys.argv.index("--port") + 1])):
+    time.sleep(600)
+"""
+GIVES_UP = """
+print("INFO loading the model")
+print("(EngineCore pid=7) ERROR ValueError: Free memory on device cuda:0 (3.1/39.5 GiB) on startup is less than "
+      "the desired GPU memory utilization")
+raise SystemExit(3)
+"""
 
 
 def write_lines(path, records):
@@ -351,13 +395,13 @@ class TestAsking:
 
     @pytest.mark.parametrize("trouble, asked", [(None, 20), (BlockingIOError(), 0), (OSError("no locks here"), 20)])
     def test_two_commands_never_ask_at_the_same_time(self, folder, monkeypatch, trouble, asked):
-        """Started again while it still runs in the background, a command would ask everything twice, and the
-        calls that rule 15 times would take longer. A file system without locks is no reason to stop."""
+        """Started again while it still runs, a command would ask everything twice, and the calls that rule 15
+        times would take longer. A file system without locks is no reason to stop."""
         class Lock:  # Linux's fcntl, which Windows does not have
             LOCK_EX, LOCK_NB, held = 2, 4, []
 
             def flock(self, fh, how):
-                assert fh.name == "llm_calls_train.jsonl" and how == self.LOCK_EX | self.LOCK_NB
+                assert fh.name == "questions.jsonl" and fh.writable() and how == self.LOCK_EX | self.LOCK_NB
                 if trouble:
                     raise trouble
                 self.held.append(fh)
@@ -383,7 +427,7 @@ class TestAsking:
         assert {which(r) for r in calls(folder)} == {(True, p, j) for p in (74, 75, 82, 83) for j in range(5)}
 
     @pytest.mark.parametrize("arguments", [["full"], ["trial", "--thinking", "on"], ["check", "--problems", "720"],
-                                           ["trial", "--gpu-memory-utilization", "0.5"]])
+                                           ["trial", "--port", "1", "--max-num-seqs", "4"]])
     def test_options_go_with_their_command_only(self, folder, arguments, capsys):
         with pytest.raises(SystemExit) as stop:
             asking.main(arguments)
@@ -392,7 +436,7 @@ class TestAsking:
     def test_it_stops_without_a_server(self, folder):
         with StandIn() as llm:
             port = llm.port
-        with pytest.raises(SystemExit, match="serve"):
+        with pytest.raises(SystemExit, match=f"no LLM answers on port {port}"):
             asking.main(["trial", "--port", port])
         assert not (folder / "llm_calls_train.jsonl").exists()
 
@@ -458,28 +502,204 @@ class TestFirstSession:
         assert len(llm.asked) <= 16
 
 
-class TestServe:
-    def test_the_servers_settings(self, monkeypatch, capsys):
-        started = []
-        monkeypatch.setattr(os, "execvp", lambda program, command: started.append((program, command)))
-        for name in ("VLLM_BATCH_INVARIANT", "VLLM_NO_USAGE_STATS"):
-            monkeypatch.delenv(name, raising=False)
-        asking.main(["serve", "--port", "8001", "--gpu-memory-utilization", "0.5"])
-        (program, command), = started
-        assert program == "vllm" and command[:3] == ["vllm", "serve", "Qwen/Qwen3.8-27B-FP8"]
+class TestTheServer:
+    """Without --port a command starts vLLM itself and stops it at the end, so that all of it is one job."""
+
+    def test_a_command_starts_the_llm_asks_and_stops_it(self, folder, vllm, capsys):
+        started = vllm(LOADS_AND_ANSWERS)
+        asking.main(["trial"])
+        (command, process), = started
+        assert len(calls(folder)) == 20 and "20 of 20 calls made" in capsys.readouterr().out
+        assert process.poll() is not None and asking.version(command[command.index("--port") + 1]) is None
+        assert "loading the model on MIG-given" in (folder / "llm_server.log").read_text(encoding="utf-8")
+        said = {r["server"]["command"] for r in calls(folder)}
+        assert said == {"VLLM_BATCH_INVARIANT=1 " + shlex.join(["vllm", *command[1:]])}
+
+    def test_the_llm_is_stopped_after_an_error_too(self, folder, vllm):
+        started = vllm(LOADS_AND_ANSWERS)
+        with pytest.raises(SystemExit, match="the engine broke"):
+            asking.main(["check", "--breaks"])
+        assert started[0][1].poll() is not None
+
+    def test_an_llm_that_does_not_start_says_why(self, folder, vllm):
+        started = vllm(GIVES_UP)
+        with pytest.raises(SystemExit) as stop:
+            asking.main(["trial"])
+        assert "code 3" in str(stop.value) and "3.1/39.5 GiB" in str(stop.value)
+        assert "loading the model" not in str(stop.value)
+        assert len(started) == 1 and not (folder / "llm_calls_train.jsonl").exists()
+
+    def test_the_servers_settings(self, folder, vllm, monkeypatch, capsys):
+        started = vllm(GIVES_UP)
+        with pytest.raises(SystemExit):
+            asking.main(["check", "--gpu-memory-utilization", "0.9"])
+        command = started[0][0]
+        assert command[1:3] == ["serve", "Qwen/Qwen3.8-27B-FP8"]
+        assert os.path.dirname(command[0]) == os.path.dirname(sys.executable)  # the environment's own vLLM
         after = lambda option: command[command.index(option) + 1]  # noqa: E731
         assert after("--revision") == after("--tokenizer-revision") == "c3a462cc3d38cf351f3b26cbd763469eeb74ef81"
-        assert after("--served-model-name") == asking.SERVED_AS and after("--port") == "8001"
-        assert after("--host") == "127.0.0.1" and after("--max-num-seqs") == "8"
-        assert int(after("--max-model-len")) >= 4_500 + 8_192 + 512
+        assert after("--served-model-name") == asking.SERVED_AS and after("--host") == "127.0.0.1"
+        assert after("--max-num-seqs") == "8" and int(after("--max-model-len")) >= 4_500 + 8_192 + 512
+        assert after("--gpu-memory-utilization") == "0.95"  # the job takes a part that nobody uses
         assert after("--reasoning-parser") == "qwen3"
         assert json.loads(after("--reasoning-config"))["reasoning_end_str"].endswith("</think>")
-        assert command[-2:] == ["--gpu-memory-utilization", "0.5"]  # an added option comes last, so it wins
+        assert command[-2:] == ["--gpu-memory-utilization", "0.9"]  # an added option comes last, so it wins
         assert os.environ["VLLM_BATCH_INVARIANT"] == "1" and os.environ["VLLM_NO_USAGE_STATS"] == "1"
-        assert "vllm serve Qwen/Qwen3.8-27B-FP8" in capsys.readouterr().out
         monkeypatch.setenv("VLLM_BATCH_INVARIANT", "0")  # should vLLM not start with this model in that mode
-        asking.main(["serve"])
+        with pytest.raises(SystemExit):
+            asking.main(["check"])
         assert os.environ["VLLM_BATCH_INVARIANT"] == "0"
+        assert "VLLM_BATCH_INVARIANT=0 vllm serve Qwen/Qwen3.8-27B-FP8" in capsys.readouterr().out
+
+    def test_the_llm_does_not_start_for_nothing(self, folder, vllm, monkeypatch):
+        """Neither when another command still runs, which would take a second part of the card, nor when every
+        question has its answer."""
+        started = vllm(GIVES_UP)
+
+        class Taken:
+            LOCK_EX, LOCK_NB = 2, 4
+
+            def flock(self, *_):
+                raise BlockingIOError
+        with monkeypatch.context() as patch:
+            patch.setattr(asking, "fcntl", Taken())
+            for command in (["check"], ["trial"]):
+                with pytest.raises(SystemExit, match="still running"):
+                    asking.main(command)
+        with StandIn() as llm:
+            asking.main(["trial", "--port", llm.port])
+        asking.main(["trial"])
+        assert not started
+
+    @pytest.mark.parametrize("mine, said", [
+        ("MIG-bbbb", "NVIDIA H100 NVL, 580.126.09, MIG 3g.47gb"),
+        ("MIG-cccc", "NVIDIA H100 PCIe, 580.126.09, MIG 3g.40gb"),
+        ("GPU-3333", "NVIDIA H100 NVL, 580.126.09, NVIDIA H100 PCIe, 580.126.09"),
+        (None, "NVIDIA H100 NVL, 580.126.09, NVIDIA H100 PCIe, 580.126.09")])
+    def test_the_card_and_our_part_of_it(self, monkeypatch, mine, said):
+        def smi(command, **_):
+            answer = TestAFreePart.LISTED + "\n" if command == ["nvidia-smi", "-L"] else (
+                "NVIDIA H100 NVL, 580.126.09\n" * 3 + "NVIDIA H100 PCIe, 580.126.09\n")
+            return subprocess.CompletedProcess(command, 0, answer, "")
+        monkeypatch.setattr(subprocess, "run", smi)
+        monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+        if mine:
+            monkeypatch.setenv("CUDA_VISIBLE_DEVICES", mine)
+        assert asking.card() == said
+
+    @pytest.mark.parametrize("name", ["phase8_job.pbs", "phase8_setup.sh", "phase8_tries.sh"])
+    def test_the_shell_scripts_have_linux_line_endings(self, name):
+        """With Windows' own, the scheduler would look for a queue called "workq\\r"."""
+        script = shell_script(name).encode()
+        assert script.startswith(b"#!/bin/bash\n") and b"\r" not in script
+
+    def test_the_setup_installs_what_the_questions_are_asked_with(self):
+        setup = shell_script("phase8_setup.sh")
+        assert f"vllm=={asking.VLLM} " in setup
+        assert f"hf download {asking.MODEL} --revision {asking.REVISION}\n" in setup
+
+
+def shell_script(name):
+    with open(os.path.join(os.path.dirname(asking.__file__), name), encoding="utf-8", newline="") as fh:
+        return fh.read()
+
+
+class TestAFreePart:
+    """The H100s are divided into parts, and the scheduler does not say which of them a job may use."""
+
+    LISTED = """\
+GPU 0: NVIDIA H100 NVL (UUID: GPU-1111)
+  MIG 3g.47gb     Device  0: (UUID: MIG-aaaa)
+  MIG 3g.47gb     Device  1: (UUID: MIG-bbbb)
+GPU 1: NVIDIA H100 NVL (UUID: GPU-2222)
+  MIG 1g.24gb     Device  0: (UUID: MIG-small)
+GPU 2: NVIDIA H100 NVL (UUID: GPU-3333)
+GPU 3: NVIDIA H100 PCIe (UUID: GPU-4444)
+  MIG 3g.40gb     Device  0: (UUID: MIG-cccc)
+"""
+    TABLE = """\
+Tue Dec 29 18:20:10 2026
+| NVIDIA-SMI 580.126.09             Driver Version: 580.126.09     CUDA Version: 13.0     |
+|=========================================+========================+======================|
+|   2  NVIDIA H100 NVL                On  |   00000000:C1:00.0 Off |                    0 |
+| N/A   63C    P0            353W /  400W |      11MiB /  95830MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+| MIG devices:                                                                            |
+| GPU  GI  CI  MIG |              Shared Memory-Usage |        Vol|        Shared         |
+|      ID  ID  Dev |                Shared BAR1-Usage | SM     Unc| CE ENC  DEC  OFA  JPG |
+|==================+==================================+===========+=======================|
+|  0    1   0   0  |{:>16}MiB / 47488MiB    | 60      0 |  3   0    3    0    3 |
+|                  |               0MiB / 17620MiB    |           |                       |
++------------------+----------------------------------+-----------+-----------------------+
+|  0    2   0   1  |{:>16}MiB / 47488MiB    | 60      0 |  3   0    3    0    3 |
+|                  |               0MiB / 17620MiB    |           |                       |
++------------------+----------------------------------+-----------+-----------------------+
+|  1    3   0   0  |              17MiB / 22144MiB    | 26      0 |  1   0    1    0    1 |
+|                  |               0MiB /  8810MiB    |           |                       |
++------------------+----------------------------------+-----------+-----------------------+
+|  3    1   0   0  |{:>16}MiB / 40448MiB    | 46      0 |  3   0    3    0    3 |
+|                  |               0MiB / 24740MiB    |           |                       |
++------------------+----------------------------------+-----------+-----------------------+
+| Processes:                                                                              |
+|    0    1    0          1866728      C   ...envs/other/bin/python              16520MiB |
+"""
+
+    @pytest.fixture()
+    def computer(self, monkeypatch):
+        """Plays nvidia-smi and the clock. Returns the function that sets what is in use, in MiB, on the three big
+        parts at each minute, and gives the clock."""
+        class Clock:
+            now, strftime = 0, staticmethod(time.strftime)
+
+            def time(self):
+                return self.now
+
+            def sleep(self, seconds):
+                self.now += seconds
+
+        def play(in_use):
+            clock = Clock()
+            monkeypatch.setattr(asking, "time", clock)
+            monkeypatch.setattr(asking, "smi", lambda *what: self.LISTED if what == ("-L",) else
+                                self.TABLE.format(*in_use(clock.now / 60)))
+            return clock
+        return play
+
+    def test_the_first_big_part_that_nobody_uses(self, computer):
+        clock = computer(lambda minute: (17576, 37, 37))
+        assert asking.free_part() == "MIG-bbbb" and clock.now == 5 * 60
+
+    def test_a_part_that_is_empty_for_a_moment_belongs_to_somebody(self, computer):
+        """A job that runs one program after another leaves its part empty in between."""
+        clock = computer(lambda minute: (17576, 37 if minute % 6 < 4 else 9488, 18708 if minute < 10 else 37))
+        assert asking.free_part() == "MIG-cccc" and clock.now == 15 * 60
+
+    def test_it_gives_up_after_ten_minutes(self, computer):
+        """While it looks, the job holds cores that others wait for. phase8_tries.sh submits it again."""
+        clock = computer(lambda minute: (17576, 496, 39402))
+        with pytest.raises(SystemExit, match="free within 10 minutes.*Submit the same job again later"):
+            asking.free_part()
+        assert clock.now == 10 * 60
+
+    def test_a_part_that_empties_at_the_end_is_awaited(self, computer):
+        clock = computer(lambda minute: (37 if minute >= 8 else 17576, 496, 39402))
+        assert asking.free_part() == "MIG-aaaa" and clock.now == 13 * 60
+
+    def test_it_stops_at_once_where_no_part_is_big_enough(self, computer, monkeypatch):
+        clock = computer(lambda minute: (17576, 496, 39402))
+        monkeypatch.setattr(asking, "smi", lambda *what: "")
+        with pytest.raises(SystemExit, match="lists no part"):
+            asking.free_part()
+        assert clock.now == 0
+
+    def test_the_llm_runs_on_the_part_that_was_found(self, folder, vllm, monkeypatch):
+        """As in a job that was given no part: its script then sets an empty CUDA_VISIBLE_DEVICES."""
+        vllm(LOADS_AND_ANSWERS)
+        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
+        monkeypatch.setattr(asking, "free_part", lambda: "MIG-found")
+        asking.main(["trial"])
+        assert "loading the model on MIG-found" in (folder / "llm_server.log").read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------- the questions' file and the report
@@ -705,7 +925,7 @@ class TestTheReport:
             abs=1e-6)
         assert versions["random choice"]["mean_score"] == pytest.approx(scores[:, first_two].mean(), abs=1e-6)
         assert result["choice"]["thinking"] is True and result["choice"]["problems"] == 1_440
-        assert "python phase8_ask.py full --thinking on" in text and "--problems" not in text
+        assert "qsub -v ASK=full,THINKING=on phase8_job.pbs" in text and "PROBLEMS" not in text
         assert result["full"] is None and "with thinking" in out
 
         # half of the full run is not reported yet; the first 720 problems are
@@ -732,6 +952,14 @@ class TestTheReport:
         picked = {p["index"]: p["pick"] for p in result["problems"]}
         assert len(picked) == 720 and picked["72"] == "PSO-p20" and picked["73"] == best[73]
 
+    def test_a_slow_card_leaves_the_smaller_full_run(self, study, tmp_path, capsys):
+        write_lines(tmp_path / "llm_calls_train.jsonl", [
+            call(q, thinking, "CMAES", seconds=300.0) for thinking in (False, True) for q in study[-1]
+            if q["part"] == "trial"])
+        result, text, _ = self.report(tmp_path, capsys)
+        assert result["choice"]["problems"] == 720 and result["choice"]["hours"] == pytest.approx(30.0)
+        assert "qsub -v ASK=full,THINKING=off,PROBLEMS=720 phase8_job.pbs" in text
+
     def test_the_references_are_those_of_phases_6_and_7(self, study, tmp_path, capsys):
         """On all 1,440 problems, the SBS, VBS, random choice and the meta-learner come out as there."""
         everything = ["trial", "720", "1440"]
@@ -756,7 +984,7 @@ class TestTheReport:
         records[3], records[-1] = failed(trial[3], False), failed(trial[-1], True)
         write_lines(tmp_path / "llm_calls_train.jsonl", records)
         result, text, _ = self.report(tmp_path, capsys)
-        assert "2 of these calls got no answer" in text and "phase8_ask.py trial" in text
+        assert "2 of these calls got no answer" in text and "qsub -v ASK=trial phase8_job.pbs" in text
         assert [h["failed"] for h in result["trial"]["habits"].values()] == [1, 1]
 
         rest = [q for q in study[-1] if q["part"] in ("720", "1440")]
@@ -764,7 +992,7 @@ class TestTheReport:
                                                          for q in trial]
                     + [call(q, False, "CMAES") for q in rest[1:]] + [failed(rest[0], False)])
         result, text, _ = self.report(tmp_path, capsys)
-        assert "1 of these calls got no answer" in text and "phase8_ask.py full --thinking off" in text
+        assert "1 of these calls got no answer" in text and "qsub -v ASK=full,THINKING=off phase8_job.pbs" in text
         assert result["full"]["habits"]["failed"] == 1
 
     def test_too_many_invalid_calls_send_the_wording_back(self, study, tmp_path, capsys):
@@ -773,4 +1001,4 @@ class TestTheReport:
                     self.answers(study, ["trial"], False, bad) + self.answers(study, ["trial"], True, bad))
         result, text, _ = self.report(tmp_path, capsys)
         assert result["choice"]["invalid_calls"] == pytest.approx(0.1)
-        assert "the wording has to be corrected" in text and "phase8_ask.py full" not in text
+        assert "the wording has to be corrected" in text and "ASK=" not in text

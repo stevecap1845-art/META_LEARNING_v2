@@ -4,16 +4,18 @@ H100. It needs vLLM 0.36.0, which brings the openai package, and the file
 questions.jsonl, which scripts/phase8_llm.py writes, in the folder it is
 started from:
 
-    python phase8_ask.py serve                 start the LLM, and leave it running
     python phase8_ask.py check                 the first session
     python phase8_ask.py trial                 the 144 problems of the trial
     python phase8_ask.py full --thinking on    the other problems (or off)
 
-serve: vLLM with the study's settings. Its first start downloads the model
-(31 GB). Options added at the end go to vLLM and win over the study's, such as
---gpu-memory-utilization 0.5 when others need more of the card. The server
-runs in vLLM's repeatable mode, a beta feature; should it not start in it with
-this model, VLLM_BATCH_INVARIANT=0 in front of the command turns the mode off.
+Each command looks for a free part of a card (a MIG instance), unless
+CUDA_VISIBLE_DEVICES names one, starts the LLM there, asks, and stops the LLM
+again. So it makes one job of a scheduler (scripts/phase8_job.pbs). Options
+added at the end go to vLLM and win over the study's. vLLM's own messages go to
+llm_server.log. It runs in its repeatable mode, a beta feature; should it not
+start in it with this model, VLLM_BATCH_INVARIANT=0 in the environment turns
+the mode off.
+
 check: questions with made-up feature values. Do the answers keep to the list,
 does the same call give the same answer again, does the limit on the thinking
 work, and how fast is it all? Writes llm_first_session.jsonl.
@@ -30,12 +32,16 @@ no answer yet.
 import argparse
 import json
 import os
+import re
 import shlex
+import socket
 import subprocess
+import sys
 import time
 import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import contextmanager, nullcontext
 
 import openai
 
@@ -54,8 +60,16 @@ PLACES = ("first", "second", "third")
 
 AT_ONCE = 8         # questions under way at a time
 ANSWER_LIMIT = 512  # tokens for the answer itself; three names take about 70
+PAUSE = 5           # seconds between two looks at whether the LLM is ready
 QUESTIONS, FIRST_SESSION, CALLS = "questions.jsonl", "llm_first_session.jsonl", "llm_calls_train.jsonl"
+SERVER_LOG = "llm_server.log"
 PARTS = {"trial": ("trial",), 720: ("720",), 1440: ("720", "1440")}  # what each command asks
+
+# The H100s are divided into parts, and the scheduler leaves it to each job to find a free one
+BIG_ENOUGH = 40_000  # MiB: the LLM fits on a part of 40 or 47 GB, not on one of 24
+EMPTY = 200          # MiB: with more in use, somebody's program is on the part
+EMPTY_FOR = 300      # seconds: a job that runs several programs leaves its part empty in between
+LOOK_FOR = 600       # seconds: a job that looks for a part holds cores that others wait for
 
 
 def log(line):
@@ -66,40 +80,123 @@ def duration(seconds):
     return f"{seconds / 60:.0f} minutes" if seconds < 5400 else f"{seconds / 3600:.1f} hours"
 
 
+# ---------------------------------------------------------------- the card
+
+def smi(*what):
+    """What nvidia-smi answers."""
+    return subprocess.run(["nvidia-smi", *what], capture_output=True, text=True).stdout
+
+
+def all_parts():
+    """Every part of a card: its name for CUDA_VISIBLE_DEVICES, the card's number, its own on the card, its kind."""
+    card, parts = None, {}
+    for number, kind, device, name in re.findall(r"^GPU (\d+):|^ +MIG (\S+) +Device +(\d+): \(UUID: (\S+)\)", smi("-L"),
+                                                 flags=re.M):
+        card = number or card
+        if name:
+            parts[name] = card, device, kind
+    return parts
+
+
+def free_part():
+    """The name of a part of a card on which the LLM fits and which nobody uses. Looks every minute, and takes the
+    first that stays empty for five minutes. Stops after ten minutes without one."""
+    log("looking for a part of a card with 40 GB or more that stays empty for 5 minutes, for up to 10 minutes")
+    start, empty_since, told = time.time(), {}, None
+    while True:
+        now, parts = time.time(), all_parts()
+        memory = re.findall(r"^\| +(\d+) +\d+ +\d+ +(\d+) +\| +(\d+)MiB / +(\d+)MiB", smi(), flags=re.M)
+        in_use = {(card, device): int(used) for card, device, used, size in memory if int(size) >= BIG_ENOUGH}
+        if not in_use:
+            raise SystemExit("nvidia-smi lists no part of a card with 40 GB or more")
+        empty_since = {name: empty_since.get(name, now) for name, (card, device, _) in parts.items()
+                       if in_use.get((card, device), EMPTY) < EMPTY}
+        if len(empty_since) != told:
+            told = len(empty_since)
+            log(f"{told} of these {len(in_use)} parts are empty")
+        for name, since in empty_since.items():
+            if now - since >= EMPTY_FOR:
+                return name
+        if now - start >= LOOK_FOR and not empty_since:
+            raise SystemExit("no part of a card with 40 GB or more was free within 10 minutes, so nothing was asked. "
+                             "Submit the same job again later")
+        time.sleep(60)
+
+
+def card():
+    """The card with its driver and, if CUDA_VISIBLE_DEVICES names a part of it, the kind of part, all as nvidia-smi
+    calls them."""
+    try:
+        cards = smi("--query-gpu=name,driver_version", "--format=csv,noheader").splitlines()
+        mine = all_parts().get(os.environ.get("CUDA_VISIBLE_DEVICES"))
+    except FileNotFoundError:
+        return "unknown"
+    return f"{cards[int(mine[0])]}, MIG {mine[2]}" if mine else ", ".join(sorted(set(cards)))
+
+
 # ---------------------------------------------------------------- the server
 
-def serve(port, more):
-    """Start vLLM in place of this script; *more* are options for vLLM."""
-    command = ["vllm", "serve", MODEL, "--revision", REVISION, "--tokenizer-revision", REVISION,
+def version(port):
+    """Which vLLM answers on *port*, None if none does."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/version", timeout=30) as reply:
+            return json.load(reply)["version"]
+    except OSError:
+        return None
+
+
+@contextmanager
+def running_llm(more):
+    """vLLM with the study's settings, for as long as the block lasts; *more*
+    are options for it. Waits until it answers and gives its port and its
+    command. Stops if vLLM gives up, or is not ready within an hour."""
+    if not os.environ.get("CUDA_VISIBLE_DEVICES"):
+        os.environ["CUDA_VISIBLE_DEVICES"] = free_part()
+    with socket.socket() as free:  # a port that nobody uses: others may run an LLM on this computer too
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    options = ["serve", MODEL, "--revision", REVISION, "--tokenizer-revision", REVISION,
                "--served-model-name", SERVED_AS, "--host", "127.0.0.1", "--port", str(port),
-               "--max-model-len", "16384", "--max-num-seqs", str(AT_ONCE), "--gpu-memory-utilization", "0.6",
+               "--max-model-len", "16384", "--max-num-seqs", str(AT_ONCE), "--gpu-memory-utilization", "0.95",
                "--language-model-only", "--reasoning-parser", "qwen3", "--reasoning-config",
                json.dumps({"reasoning_start_str": "<think>", "reasoning_end_str": END_OF_THINKING}), *more]
     os.environ.setdefault("VLLM_BATCH_INVARIANT", "1")  # an answer does not depend on the other questions under way
     os.environ["VLLM_NO_USAGE_STATS"] = "1"
-    log(shlex.join(command))
-    os.execvp("vllm", command)
+    command = f"VLLM_BATCH_INVARIANT={os.environ['VLLM_BATCH_INVARIANT']} {shlex.join(['vllm', *options])}"
+    log(command)
+    log(f"the LLM starts on {card()}, which takes some minutes. Its own messages go to {SERVER_LOG}")
+    start = time.time()
+    with open(SERVER_LOG, "w", encoding="utf-8") as fh:  # the vllm of the environment whose Python runs this script
+        server = subprocess.Popen([os.path.join(os.path.dirname(sys.executable), "vllm"), *options], stdout=fh,
+                                  stderr=subprocess.STDOUT)
+    try:
+        while version(port) is None:
+            if server.poll() is not None or time.time() - start > 3600:
+                with open(SERVER_LOG, encoding="utf-8", errors="replace") as fh:
+                    errors = [line for line in fh if "error" in line.lower()]
+                raise SystemExit(f"the LLM did not start (code {server.poll()}). The errors in {SERVER_LOG}:\n"
+                                 + "".join(errors[-20:]))
+            time.sleep(PAUSE)
+        log(f"the LLM is ready after {duration(time.time() - start)}")
+        yield port, command
+    finally:
+        server.terminate()
+        try:
+            server.wait(60)
+        except subprocess.TimeoutExpired:
+            server.kill()
 
 
-def connect(port):
-    """The LLM that ``serve`` started: a client for it, and what every call's
-    record says about it. Stops if vLLM is not there, or is another version."""
-    os.environ["no_proxy"] = "127.0.0.1"  # these calls must not go to a cluster's web proxy
-    try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/version", timeout=30) as reply:
-            version = json.load(reply)["version"]
-    except OSError as error:
-        raise SystemExit(f"no LLM answers on port {port} ({error}). Start it with the serve command and wait until "
-                         "it says that the application startup is complete") from None
-    if version != VLLM:
-        raise SystemExit(f"this is vLLM {version}, and rule 15 says {VLLM}: pip install vllm=={VLLM}")
-    try:
-        cards = subprocess.run(["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"],
-                               capture_output=True, text=True).stdout
-    except FileNotFoundError:
-        cards = "unknown"
+def connect(port, command=None):
+    """The LLM that answers on *port*: a client for it, and what every call's
+    record says about it. Stops if none does, or another version of vLLM."""
+    found = version(port)
+    if found is None:
+        raise SystemExit(f"no LLM answers on port {port}")
+    if found != VLLM:
+        raise SystemExit(f"this is vLLM {found}, and rule 15 says {VLLM}: pip install vllm=={VLLM}")
     client = openai.OpenAI(base_url=f"http://127.0.0.1:{port}/v1", api_key="none", timeout=3600, max_retries=0)
-    return client, {"vllm": version, "card": "; ".join(sorted(set(cards.strip().splitlines())))}
+    return client, {"vllm": found, "card": card(), "command": command}
 
 
 # ---------------------------------------------------------------- one call
@@ -212,18 +309,21 @@ def key(record):
 
 def lock(fh):
     """Hold the open file *fh* until this command ends, however it ends. Stops if another command holds it: two at
-    a time would ask everything twice, and slow down the calls whose time counts (rule 15)."""
+    a time would take two parts of the card, ask everything twice, and slow down the calls whose time counts (rule
+    15)."""
     try:
         fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
-        raise SystemExit(f"a command that writes {fh.name} is still running in the background: follow it with tail -f "
-                         "and its log. pgrep -af phase8_ask shows it") from None
+        raise SystemExit("another command of this script is still running in this folder. qstat -u $USER lists your "
+                         "jobs") from None
     except OSError:
         pass  # this file system has no locks
 
 
 def answered(path):
     """The calls in the file *path* that got an answer, valid or not."""
+    if not os.path.exists(path):
+        return set()
     with open(path, "rb+") as fh:  # cut off a last line that was only half written
         whole = fh.read().rfind(b"\n") + 1
         fh.truncate(whole)
@@ -248,7 +348,8 @@ def run(ask_one, names, todo, path):
                     failed, in_a_row = failed + 1, in_a_row + 1
                     if in_a_row == AT_ONCE:
                         raise SystemExit(f"eight calls in a row failed, the last with: {record['error']}\n"
-                                         "Every answer is kept. See to the server, then start the same command again")
+                                         f"Every answer is kept. {SERVER_LOG} may say why. The same command goes on "
+                                         "from here")
                 else:
                     in_a_row = 0
                     invalid += not read_answer(record, names)
@@ -269,46 +370,46 @@ def run(ask_one, names, todo, path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Phase 8: put the questions to the LLM on the H100")
-    parser.add_argument("which", choices=("serve", "check", "trial", "full"))
+    parser.add_argument("which", choices=("check", "trial", "full"))
     parser.add_argument("--thinking", choices=("on", "off"), help="full: the version that the trial's report chose")
     parser.add_argument("--problems", type=int, choices=(720, 1440), help="full: 1440 if not given")
-    parser.add_argument("--port", type=int, default=8000, help="where the LLM answers on this computer")
+    parser.add_argument("--port", help="ask the LLM that already answers on this port, instead of starting one")
     args, more = parser.parse_known_args(argv)
     if (args.which == "full") != (args.thinking is not None):
         parser.error("--thinking goes with full, and full needs it")
     if args.problems and args.which != "full":
         parser.error("--problems goes with full only")
-    if more and args.which != "serve":
+    if more and args.port:
         parser.error(f"unknown options: {' '.join(more)}")
-    if args.which == "serve":
-        serve(args.port, more)
-        return
+    os.environ["no_proxy"] = "127.0.0.1"  # the calls must not go to a cluster's web proxy
 
-    with open(QUESTIONS, encoding="utf-8") as fh:
+    with open(QUESTIONS, "r+", encoding="utf-8") as fh:  # r+: over a network, a lock needs a file open for writing
+        if fcntl:
+            lock(fh)
         head, *questions = map(json.loads, fh)
-    if len(questions) != head["questions"]:
-        raise SystemExit(f"{QUESTIONS} is not whole: copy it again")
-    names = head["candidates"]
-    client, server = connect(args.port)
-    ask_one = lambda *what: ask(client, server, names, *what)  # noqa: E731
-    try:
-        if args.which == "check":
-            check(ask_one, names, [q for q in questions if q["part"] == "check"], FIRST_SESSION)
-            return
-        parts = PARTS["trial" if args.which == "trial" else args.problems or 1440]
-        versions = (False, True) if args.which == "trial" else (args.thinking == "on",)
-        with open(CALLS, "a", encoding="utf-8") as held:
-            if fcntl:
-                lock(held)
+        if len(questions) != head["questions"]:
+            raise SystemExit(f"{QUESTIONS} is not whole: copy it again")
+        names = head["candidates"]
+        if args.which != "check":
+            parts = PARTS["trial" if args.which == "trial" else args.problems or 1440]
+            versions = (False, True) if args.which == "trial" else (args.thinking == "on",)
             done = answered(CALLS)
             every = [(q, thinking) for thinking in versions for q in questions if q["part"] in parts]
             todo = [(q, thinking) for q, thinking in every if key({**q, "thinking": thinking}) not in done]
             log(f"{len(every) - len(todo)} of {len(every)} calls already made, {len(todo)} to make")
-            if todo:
-                run(ask_one, names, todo, CALLS)
-    except KeyboardInterrupt:
-        log("stopped by Ctrl+C. Every answer so far is kept: the same command goes on from here")
-        os._exit(1)  # at once, without waiting for the calls under way
+            if not todo:
+                return
+        try:
+            with nullcontext((args.port, None)) if args.port else running_llm(more) as (port, command):
+                client, server = connect(port, command)
+                ask_one = lambda *what: ask(client, server, names, *what)  # noqa: E731
+                if args.which == "check":
+                    check(ask_one, names, [q for q in questions if q["part"] == "check"], FIRST_SESSION)
+                else:
+                    run(ask_one, names, todo, CALLS)
+        except KeyboardInterrupt:
+            log("stopped by Ctrl+C. Every answer so far is kept: the same command goes on from here")
+            os._exit(1)  # at once, without waiting for the calls under way
 
 
 if __name__ == "__main__":

@@ -1,0 +1,44 @@
+Phase 8: the LLM on the training problems (rules.md, rules 4, 7, 10, 11, 12, 14 and 15)
+
+The LLM is Qwen/Qwen3.8-27B-FP8 (commit c3a462cc3d38), run with vLLM 0.36.0 on
+NVIDIA H100 PCIe, 580.126.09, MIG 3g.40gb. Version 1 of the wording.
+
+Scores are rule 11's: log10 of f - f_opt, floored at 1e-8, the mean over 30 runs; lower is better, and
+-8 is the optimum. 0.25 is the smallest difference worth finding (rule 14), a factor of about 1.8 in
+the distance to the optimum.
+- LLM: it is asked five times about each problem, and the pick is its most frequent first choice; a tie
+  goes to the name that came first. A problem without a valid answer scores as random choice (rule 12).
+- meta-learner: Phase 7's choice, on families it never saw. The LLM and the meta-learner see the same
+  features, which cost S = 50 x d evaluations, so what they pick runs with B - S = 1,950 x d (rule 4).
+- The SBS uses no features, so its runs get all of B = 2,000 x d. SBS at B - S is what always taking
+  the SBS would score after paying for the features.
+- VBS is the best candidate on each problem, at B - S. The share of the gap that a method closes is 1
+  for the VBS, 0 for the SBS at B, below 0 for worse.
+
+The trial: 144 problems, the first two of each family and dimension, five calls each way
+                          mean     gap         behind    better     worse  families  families
+                         score  closed   rank     VBS  than SBS  than SBS    better     worse
+  LLM without thinking  -5.385   -0.97  0.111     32%        0%       15%         0        21
+  LLM with thinking     -5.769   -0.03  0.085     19%        0%        0%         0        21
+  meta-learner          -5.746   -0.08  0.070     26%        6%       12%         5        18
+  SBS at B              -5.780    0.00  0.087     19%        0%        0%         0         0
+  SBS at B - S          -5.769   -0.03  0.085     19%        0%        0%         0        21
+  random choice         -2.046   -9.16  0.500     99%        3%       91%         0        24
+  VBS                   -6.188    1.00  0.027      0%       19%        0%        15         8
+rank: the mean scaled rank among the 92 candidates, 0 the best and 1 the worst (rule 11); the SBS at B is
+ranked as one more entry. behind VBS: the share of problems where the method is 0.25 or more behind the
+VBS. better, worse than SBS: 0.25 or more better or worse than the SBS at B. The families: those whose
+mean score is better or worse than the SBS's at B, by however little.
+
+                        invalid   cut     names  all five  votes for     tokens  hours of
+                          calls   off  left out     agree   the pick  an answer  the card
+  without thinking         0.0%     0         0       26%        3.6         36       0.1
+  with thinking            0.0%     0         0       97%        5.0      8,235       8.4
+
+The choice: with thinking
+  Mean scores of -5.385 without thinking and -5.769 with it. The rule, set before any call: the lower
+  one; if the two are less than 0.1 apart, without thinking.
+  At the trial's speed, the full run in this version takes 33.7 hours of the card for 720 problems
+  (48 hours is the most; over it, only the first 720 are asked).
+  0 of the full run's 2,880 calls are there. Next, on the H100's computer:
+  qsub -v ASK=full,THINKING=on,PROBLEMS=720 phase8_job.pbs

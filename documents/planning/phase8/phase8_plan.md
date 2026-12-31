@@ -69,11 +69,33 @@ Qwen3.6-27B is the stand-in if Qwen3.8-27B fails the first session's checks.
 
 ### The H100
 
-You reach it by SSH or in a terminal. Two things are still open:
+You reach it by SSH. Its user manual and a first look, both on 2026-12-29,
+settle most of what was open here
+([phase8_context.md](../../context/phase8_context.md#what-the-first-look-showed)):
 
-- whether you may install software there and download 31 GB;
-- how long a session can last, and how much of the 80 GB is usually free
-  (`nvidia-smi` shows it).
+- You may install software in a conda environment of your own, and your folder
+  has 265 GB of room, so vLLM and the model's 31 GB have a place.
+- Every run is a job of the computer's scheduler, PBS, for 24 hours in the
+  manual's examples. So one job starts the LLM, asks the questions and stops
+  the LLM (`scripts/phase8_job.pbs`). A job that runs out of time is submitted
+  again and goes on where it was.
+- The H100s are divided into parts (MIG instances), and each person has one at
+  a time. The model takes 31 GB itself, and eight questions at once need
+  another 5 to 7. So it fits on the eight parts with 40 or 47 GB, and not on
+  the four with 24.
+- The driver is new enough for vLLM 0.36.0, which is built for CUDA 13.
+- Access lasts 15 days at most, and then you apply again. Phase 10 needs the
+  card too.
+
+A dated entry in `rules.md` says that the LLM runs on such a part, and that
+rule 15's 48 hours are hours on it.
+
+Still open:
+
+- How soon a part is free. The scheduler does not hand them out, and all eight
+  were in use at the first look. A job looks for a free one for up to ten
+  minutes, and a script submits it every half hour (`scripts/phase8_tries.sh`).
+- When your access ends.
 
 If the H100 cannot be used by 2027-01-04, a paid API is the way on, with a new
 key and a cap that you set first.
@@ -142,6 +164,11 @@ Our questions are longer than that test's (about 4,000 tokens against 564),
 which takes most of the time without thinking, and the repeatable mode is
 slower, so the times with thinking may be up to twice as long. The first
 session measures them.
+
+The table is for a whole H100. On a part of one I expect two to three times
+these hours. So with thinking, the trial may take 6 to 15 hours. All 1,440
+problems would need 46 to 144, so rule 15's limit of 48 most likely leaves the
+first 720, which need 20 to 64.
 
 Setting up the H100 takes about half a day. Phase 8 then fits the project
 plan's 1 to 2 weeks.
@@ -274,10 +301,10 @@ $1,100 with the strongest (Gemini 4 Carbon, Claude Opus 5.6, gpt-6.3-astra).
     to a file, and `report` scores the answers. `scripts/phase8_ask.py` works
     by itself on the H100's computer: it needs only the file of questions and
     vLLM, which brings the `openai` package. It starts the server with the
-    study's settings, asks the questions and skips those already answered, so
-    a broken session goes on where it stopped. No run result and no test
-    problem goes to that computer. The report makes every question again and
-    stops if a stored one differs.
+    study's settings, asks the questions and stops the server again. It skips
+    the questions already answered, so a broken session goes on where it
+    stopped. No run result and no test problem goes to that computer. The
+    report makes every question again and stops if a stored one differs.
 11. Freezing. The prompt, the model's version and the settings are frozen at
     Phase 8's closing commit. Phase 10 asks the 792 test problems in the same
     way, after Phase 9's pre-registration.
@@ -288,10 +315,10 @@ $1,100 with the strongest (Gemini 4 Carbon, Claude Opus 5.6, gpt-6.3-astra).
 2. Rule 15's entry in `rules.md`, the code, and `tests/test_phase8.py`: done
    2026-12-29. With your approval they are committed, with this plan, before
    any LLM call.
-3. The first session: you install vLLM and fetch the model with the commands I
-   give you, start the server and run the check.
+3. The first session: you install vLLM and fetch the model with
+   `scripts/phase8_setup.sh`, and submit the check as a job. Done 2026-12-29.
 4. You run the trial and copy its answers back; the report picks the version
-   by the rule in Design 6.
+   by the rule in Design 6. Done 2026-12-31: with thinking, on 720 problems.
 5. You run the full run and copy the answers back to this computer.
 6. You run the report, and we look at it together.
 7. Decision 2, and with it the second LLM, if there is to be one.
