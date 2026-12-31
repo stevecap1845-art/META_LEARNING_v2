@@ -246,6 +246,8 @@ def ask(client, server, names, question, thinking, limit=THINKING_LIMIT):
             model=SERVED_AS, messages=[{"role": "user", "content": question["prompt"]}], seed=question["seed"],
             response_format=answer_format(names), **how)
         record["response"] = response.to_dict(exclude_none=True)
+        if response.choices[0].finish_reason == "abort":
+            record["error"] = "the LLM was stopped during this call, and its answer broken off"
     except openai.OpenAIError as error:
         record["error"] = f"{type(error).__name__}: {error}"
     record["seconds"] = round(time.perf_counter() - start, 3)

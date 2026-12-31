@@ -27,6 +27,7 @@ step 6).
 | 2026-12-30 | The trial submitted. Its first job found no free part between 14:50 and 15:50 and ended, so nothing was asked. Now a job looks for ten minutes only, and a new script submits it every half hour (§4). Its 24 tries were submitted the same afternoon |
 | 2026-12-30 | The trial, from 23:02 to 07:41 the next morning, on a part with 40 GB: all 1,440 calls answered |
 | 2026-12-31 | The trial's report (§3). With thinking, the LLM picks CMAES on all 144 problems, so it scores like always taking CMAES, and clearly better than without thinking. By rule 15, the full run is with thinking, on 720 problems. Rule 15's dated note of 2026-12-29 and the scripts for the H100s' computer, all written before the trial began, were not in git yet when this report was made. They were committed and pushed the same day, before any answer of the full run was here |
+| 2026-12-31 | Checked that the full run can be stopped and started again, because a job ends after 24 hours. One gap found and closed: an answer that vLLM breaks off when it is told to stop is now asked for again (§3) |
 
 ## 2. Code written, 2026-12-29
 
@@ -40,7 +41,7 @@ step 6).
 | `scripts/phase8_job.pbs` | The job that runs one of these commands under that computer's scheduler |
 | `scripts/phase8_tries.sh` | Submits that job 24 times, one try every half hour and never two at a time, until a part of a card is free |
 | `.gitattributes` | Keeps the Linux line endings of the three shell scripts, without which that computer cannot read them |
-| `tests/test_phase8.py` | 104 tests: the question (what it holds, and that it names no problem and no result), the pick and its ties, reading good and bad answers, asking a stand-in server that answers, fails or stops, a command started twice, the first session, finding a free part of a card, starting and stopping the LLM and its settings, and the report on made-up answers against figures worked out by hand. With the earlier ones, 326 pass |
+| `tests/test_phase8.py` | 105 tests: the question (what it holds, and that it names no problem and no result), the pick and its ties, reading good and bad answers, asking a stand-in server that answers, fails or stops, a command started twice, the first session, finding a free part of a card, starting and stopping the LLM and its settings, and the report on made-up answers against figures worked out by hand. With the earlier ones, 327 pass |
 | `.gitignore` | `questions.jsonl`, the whole calls and the logs stay out of git |
 
 Defect D4 is closed without a fix: the study does not use `LLMDesigner`.
@@ -161,6 +162,27 @@ report's code gives the same scores, picks and agreement.
 The names are in `llm_answers_train.csv`. The texts are in
 `llm_calls_train.jsonl`, which is not in git.
 
+### Stopping and going on, 2026-12-31
+
+The full run needs about 34 hours, and a job ends after 24. So its command was
+stopped and started again on this computer, with the study's questions, the
+trial's answers and the stand-in for the LLM:
+
+- Killed after 2,020 of the 2,880 calls, about what 24 hours give, and started
+  again: every question has one answer. Only the eight under way at that
+  moment were asked twice.
+- Killed 13 times at random moments, every other time with the last line only
+  half written: the same.
+- vLLM told to stop while the script goes on. Version 0.36.0 then sends what
+  it has of the answers under way, marked `abort`, as if all were well
+  (`vllm/v1/engine/core.py` in its code). The script stored those eight as
+  invalid answers and never asked them again. Now it stores them as failed and
+  asks them again, as rule 15 says for a server that is down.
+
+The trial's 1,440 answers stayed the same, byte for byte, and none of them was
+broken off. The report reads the files made in this way: 3,600 valid answers
+for the 720 problems.
+
 ## 4. How to run Phase 8
 
 The LLM runs on the H100s' computer (Linux), which many people share. The
@@ -277,7 +299,8 @@ line that submits the full run.
 ### Step 6: the full run, about 34 hours
 
 The trial's report chose thinking and the first 720 problems. 576 of them are
-left, which makes 2,880 calls:
+left, which makes 2,880 calls. Copy `scripts\phase8_ask.py` there again first,
+over the old one, because it changed after the trial (§3). Then, there:
 
     bash phase8_tries.sh ASK=full,THINKING=on,PROBLEMS=720
 
@@ -286,7 +309,10 @@ again every half hour, until a part is free.
 
 A job ends after 24 hours at the latest, so the run takes two. The next one
 goes on where it was. If no job is left before the run is done, type the line
-again.
+again. The log then says how many of the 2,880 calls are already made.
+
+The run goes on from the answers in `llm_calls_train.jsonl` on that computer,
+so never move or delete that file there. If it is lost, put your copy back.
 
 After that, step 5 again, and keep a backup copy of `llm_calls_train.jsonl`: it
 is the only copy of the answers. The folder there can go when Phase 10 has
@@ -301,6 +327,8 @@ asked its questions too.
 | The connection broke | Nothing is lost, the job goes on. Log in again and look at `tail -f phase8_job.log` |
 | The job has ended before its work was done | Submit the same line again: it asks only what has no answer yet. `phase8_pbs.log` and `tracejob NUMBER` say why the job ended, for example that its 24 hours were over |
 | "calls that failed and got no answer" at the end | The same line once more |
+| "eight calls in a row failed" | The LLM broke or was stopped. Every answer is kept, and the next try goes on. `llm_server.log` may say why |
+| The computer's administrators stop your job | Remove the jobs that wait before anything else (step 4), or the next one starts by itself. Then ask them what to change |
 | "Free memory on device ... is less than the desired" | Somebody started on the same part in the same minute. Submit the line again |
 | "another command of this script is still running" | Your last job has not ended yet. `qstat -u $USER` lists it |
 | The LLM does not start, with any other error | Tell me. For an error about batch invariance, `VLLM_BATCH_INVARIANT=0` in the `-v` list turns that mode off. For "NVMLError_InvalidArgument", [a known bug](https://github.com/vllm-project/vllm/pull/75283), a part listed as "Device 0" helps |

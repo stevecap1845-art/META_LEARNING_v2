@@ -381,6 +381,16 @@ class TestAsking:
             asking.main(["trial", "--port", llm.port])
         assert [body["seed"] for body in llm.asked] == [5_000_723, 5_000_723]
 
+    def test_an_answer_broken_off_by_a_stop_is_asked_for_again(self, folder):
+        """vLLM 0.36.0, when it is told to stop, sends what it has of the answers under way, as if all were well."""
+        broken_off = {"content": None, "reasoning": "Thinking ab", "tokens": 3, "finish_reason": "abort"}
+        with StandIn(lambda body: broken_off if body["seed"] == 5_000_723 else keeps_to_the_list(body)) as llm:
+            asking.main(["trial", "--port", llm.port])
+        assert sorted(which(r) for r in calls(folder) if "error" in r) == [(False, 72, 3), (True, 72, 3)]
+        with StandIn() as llm:
+            asking.main(["trial", "--port", llm.port])
+        assert [body["seed"] for body in llm.asked] == [5_000_723, 5_000_723]
+
     def test_it_stops_when_the_server_is_down(self, folder):
         """Else a dead server would fail every remaining question within minutes."""
         lines = (folder / "questions.jsonl").read_text(encoding="utf-8").splitlines()
